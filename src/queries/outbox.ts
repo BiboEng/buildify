@@ -23,6 +23,8 @@ type OnSent = (message: Message) => void;
  */
 class Outbox {
   private messages: readonly OutgoingMessage[] = [];
+  /** One line per chat, so a quick second message cannot overtake the first. */
+  private readonly queues = new Map<string, Promise<void>>();
   private readonly listeners = new Set<() => void>();
   onSent: OnSent = () => {};
 
@@ -73,17 +75,27 @@ class Outbox {
     );
   };
 
-  private readonly deliver = ({ id, chatId, body }: OutgoingMessage) => {
-    this.setFailure(id, null);
-    api.chats.send({ id, chatId, body }).then(
-      (message) => {
-        // Added to the chat before it leaves the outbox, so it never blinks out of view.
-        this.onSent(message);
-        this.discard(id);
-      },
-      (error: unknown) => this.setFailure(id, errorCode(error)),
+  private readonly deliver = (message: OutgoingMessage) => {
+    this.setFailure(message.id, null);
+    const before = this.queues.get(message.chatId) ?? Promise.resolve();
+    this.queues.set(
+      message.chatId,
+      before.then(() => this.post(message)),
     );
   };
+
+  private async post({ id, chatId, body }: OutgoingMessage): Promise<void> {
+    const isStillWanted = this.messages.some((message) => message.id === id);
+    if (!isStillWanted) return;
+    try {
+      const message = await api.chats.send({ id, chatId, body });
+      // Added to the chat before it leaves the outbox, so it never blinks out of view.
+      this.onSent(message);
+      this.discard(id);
+    } catch (error) {
+      this.setFailure(id, errorCode(error));
+    }
+  }
 }
 
 export const outbox = new Outbox();

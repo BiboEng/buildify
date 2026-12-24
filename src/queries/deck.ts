@@ -16,6 +16,12 @@ export function useDeck(context: DeckContext, { enabled = true } = {}) {
   });
 }
 
+/**
+ * Swipes and undos are sent one after the other, in the order they were made. Otherwise a quick
+ * second swipe could overtake the first, and "undo my last swipe" would mean the wrong one.
+ */
+const inOrder = { id: 'swipes' };
+
 function without(cards: DeckCard[] | undefined, card: DeckCard): DeckCard[] {
   return (cards ?? []).filter((item) => cardKey(item) !== cardKey(card));
 }
@@ -25,6 +31,7 @@ export function useSwipe(context: DeckContext) {
   const client = useQueryClient();
   const deckKey = keys.deck(context);
   return useMutation({
+    scope: inOrder,
     mutationFn: ({ card, direction }: { card: DeckCard; direction: SwipeDirection }) =>
       api.deck.swipe({ ...cardTarget(card), direction }),
     onMutate: ({ card }) => {
@@ -43,6 +50,7 @@ export function useSwipe(context: DeckContext) {
 export function useUndoSwipe(context: DeckContext) {
   const client = useQueryClient();
   return useMutation({
+    scope: inOrder,
     mutationFn: (card: DeckCard) => api.deck.undo(cardTarget(card)),
     onSuccess: (_result, card) => {
       client.setQueryData<DeckCard[]>(keys.deck(context), (cards) => [

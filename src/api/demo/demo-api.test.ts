@@ -1,5 +1,6 @@
 import { errorCode, type ErrorCode } from '@/domain/errors';
-import type { DeckCard, ProfileChanges, ProjectInput } from '@/domain/types';
+import { cardTarget } from '@/domain/cards';
+import type { DeckCard, DeckContext, ProfileChanges, ProjectInput } from '@/domain/types';
 
 import { createDemoApi, type DemoApi } from './create-demo-api';
 import { DEMO_LOGIN } from './sample-data';
@@ -498,6 +499,20 @@ describe('with sample people', () => {
     expect(chats.filter((chat) => chat.kind === 'direct')).toHaveLength(4);
     expect(chats.some((chat) => chat.unreadCount > 0)).toBe(true);
     expect(await api.teams.invites()).toHaveLength(1);
+  });
+
+  it('lets the demo account match in both kinds of deck', async () => {
+    const api = await logInToDemo();
+    const matchesIn = async (context: DeckContext) => {
+      let matches = 0;
+      for (const card of await api.deck.cards(context)) {
+        const { match } = await api.deck.swipe({ ...cardTarget(card), direction: 'like' });
+        if (match) matches += 1;
+      }
+      return matches;
+    };
+    expect(await matchesIn({ mode: 'looking' })).toBe(2);
+    expect(await matchesIn({ mode: 'hiring', projectId: 'tool-library' })).toBe(1);
   });
 
   it('answers messages and accepts invites, so one person can try the whole flow', async () => {

@@ -510,6 +510,16 @@ export function addSampleData(
   addLines('chat:omar-robin', ROBIN_AND_OMAR);
   addLines('team:tool-library', TOOL_LIBRARY_TEAM);
 
+  // Waiting for Robin to like them back, so the demo account can have its own match moments.
+  for (const [actorId, projectId] of [
+    ['dana', 'greenhouse'],
+    ['maya', null],
+    ['jonas', 'tool-library'],
+  ] as const) {
+    const createdAt = ago(DAY);
+    store.swipes.push({ actorId, targetId: 'robin', projectId, direction: 'like', createdAt });
+  }
+
   store.members.push({
     projectId: 'tool-library',
     personId: 'tess',

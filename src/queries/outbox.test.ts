@@ -52,6 +52,17 @@ it('keeps a message that failed, and posts it once when you try again', async ()
   expect(await posted('Second try')).toHaveLength(1);
 });
 
+it('keeps quick messages in the order they were written', async () => {
+  api.controls.setLatency(15);
+  outbox.send(CHAT, 'First');
+  await Promise.resolve();
+  api.controls.setLatency(0);
+  outbox.send(CHAT, 'Second');
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  const { messages } = await api.chats.messages(CHAT);
+  expect(messages.slice(0, 2).map(({ body }) => body)).toEqual(['Second', 'First']);
+});
+
 it('sends on its own once the connection is back', async () => {
   api.controls.setOnline(false);
   outbox.send(CHAT, 'From the basement');
