@@ -13,9 +13,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { Tool } from '@/components/tools/tool';
 import type { ToolId } from '@/domain/skills';
 import { motion } from '@/theme';
+
+import { Tool } from './tool';
 
 /** Not every device can, and the tool in its place says the same thing. */
 const feelLanding = () => {

@@ -6,12 +6,11 @@ import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Sheet } from '@/components/sheet';
 import { PegHoles } from '@/components/tools/shadow-board';
+import { HungTool } from '@/components/tools/hung-tool';
 import { skillArea, skillLabel } from '@/domain/skills';
 import type { Invite } from '@/domain/types';
 import { useProject } from '@/queries/projects';
 import { colors, space } from '@/theme';
-
-import { HungTool } from './hung-tool';
 
 interface JoinedSheetProps {
   /** The invite you just accepted. */

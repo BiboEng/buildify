@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg';
 
@@ -7,6 +7,7 @@ import { skillArea, skillLabel, type SkillId } from '@/domain/skills';
 import { useTextScale } from '@/lib/text-scale';
 import { colors, space } from '@/theme';
 
+import { HungTool } from './hung-tool';
 import { Tool, type ToolState } from './tool';
 
 const HOLE_GAP = 16;
@@ -47,6 +48,8 @@ export interface BoardSlot {
 
 interface ToolSlotProps extends Omit<BoardSlot, 'key'> {
   toolSize?: number;
+  /** Arrived while someone was looking, so the tool drops onto its peg. */
+  isNew?: boolean;
   /** What the board is made of. Labels are painted in it, so no holes show through the words. */
   surface?: string;
   style?: StyleProp<ViewStyle>;
@@ -59,17 +62,23 @@ export function ToolSlot({
   caption,
   spoken = SPOKEN[state],
   toolSize = 52,
+  isNew = false,
   surface = colors.panel,
   style,
 }: ToolSlotProps) {
   const label = skillLabel(skill);
+  const { tool } = skillArea(skill);
   return (
     <View
       accessible
       accessibilityLabel={[label, spoken, caption].filter(Boolean).join(', ')}
       style={[styles.slot, style]}
     >
-      <Tool id={skillArea(skill).tool} state={state} size={toolSize} />
+      {isNew && state === 'hung' ? (
+        <HungTool id={tool} size={toolSize} />
+      ) : (
+        <Tool id={tool} state={state} size={toolSize} />
+      )}
       <AppText
         variant={state === 'lit' ? 'smallStrong' : 'small'}
         tone={state === 'lit' ? 'lit' : state === 'hung' ? 'text' : 'quiet'}
@@ -115,6 +124,8 @@ export function ShadowBoard({
   style,
 }: ShadowBoardProps) {
   const perRow = useToolsPerRow(columns);
+  // Tools that were already hanging when the board came into view stay still.
+  const [atFirst] = useState(() => new Set(slots.map(({ key }) => key)));
   return (
     <View style={[styles.board, { backgroundColor: surface }, style]}>
       <PegHoles />
@@ -124,6 +135,7 @@ export function ShadowBoard({
           <ToolSlot
             key={key}
             {...slot}
+            isNew={!atFirst.has(key)}
             toolSize={toolSize}
             surface={surface}
             style={{ width: `${100 / perRow}%` }}

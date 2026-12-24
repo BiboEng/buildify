@@ -86,6 +86,19 @@ describe('MenuSheet', () => {
   });
 });
 
+describe('ShadowBoard, when someone joins', () => {
+  const open = { key: 'role:open', skill: 'cad', state: 'missing' } as const;
+  const filled = { key: 'role:0', skill: 'cad', state: 'hung', caption: 'Walt' } as const;
+
+  it('hangs the tool in place of the outline', async () => {
+    const { rerender } = await render(<ShadowBoard slots={[open]} />);
+    expect(screen.getByLabelText('CAD, still needed')).toBeOnTheScreen();
+    await rerender(<ShadowBoard slots={[filled]} />);
+    expect(screen.queryByLabelText('CAD, still needed')).toBeNull();
+    expect(screen.getByLabelText('CAD, covered, Walt')).toBeOnTheScreen();
+  });
+});
+
 describe('ShadowBoard', () => {
   it('says out loud what the drawing shows', async () => {
     await render(
