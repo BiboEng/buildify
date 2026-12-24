@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -17,7 +17,7 @@ import { errorCode } from '@/domain/errors';
 import type { Chat, PersonSummary } from '@/domain/types';
 import { TeamStrip } from '@/features/teams/team-strip';
 import { useSession } from '@/providers/session';
-import { useChat, useMessages } from '@/queries/chats';
+import { useChat, useChats, useMessages } from '@/queries/chats';
 import { outbox, useOutgoing } from '@/queries/outbox';
 import { colors, radius, space } from '@/theme';
 
@@ -36,13 +36,22 @@ export function ChatScreen() {
   const { chatId } = useLocalSearchParams<{ chatId: string }>();
   const router = useRouter();
   const chat = useChat(chatId);
+  const { data: chats } = useChats();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const list = useRef<FlatList<ChatRow>>(null);
   useReadWhileOpen(chat.data, chat.dataUpdatedAt);
 
   // An unmatch, a block or leaving the team. What was loaded before must not stay on screen.
   const isClosed = errorCode(chat.error) === 'not_found';
-  const current = isClosed ? undefined : chat.data;
+  // Offline, the list still knows enough to read who this is and to write something for later.
+  const known = chat.data ?? chats?.find(({ id }) => id === chatId);
+  const current = isClosed ? undefined : known;
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/matches'));
+  const send = (body: string) => {
+    outbox.send(chatId, body);
+    // However far up you were reading, you want to see what you just sent.
+    goToNewest(list);
+  };
 
   return (
     <>
@@ -53,11 +62,7 @@ export function ChatScreen() {
       />
       <Screen
         scrolls={false}
-        footer={
-          current ? (
-            <Composer chatId={chatId} onSend={(body) => outbox.send(chatId, body)} />
-          ) : undefined
-        }
+        footer={current ? <Composer chatId={chatId} onSend={send} /> : undefined}
       >
         {isClosed ? (
           <EmptyView
@@ -68,7 +73,7 @@ export function ChatScreen() {
         ) : current ? (
           <>
             {current.kind === 'direct' ? <TeamStrip chat={current} /> : null}
-            <Messages chat={current} />
+            <Messages chat={current} list={list} />
           </>
         ) : chat.isError ? (
           <ErrorView error={chat.error} onRetry={() => void chat.refetch()} />
@@ -89,12 +94,19 @@ export function ChatScreen() {
 }
 
 /** The list is upside down: the newest message is the first row, at the bottom of the screen. */
-function Messages({ chat }: { chat: Chat }) {
+const goToNewest = (list: RefObject<FlatList<ChatRow> | null>) =>
+  list.current?.scrollToOffset({ offset: 0, animated: true });
+
+interface MessagesProps {
+  chat: Chat;
+  list: RefObject<FlatList<ChatRow> | null>;
+}
+
+function Messages({ chat, list }: MessagesProps) {
   const router = useRouter();
   const { userId } = useSession();
   const messages = useMessages(chat.id);
   const outgoing = useOutgoing(chat.id);
-  const list = useRef<FlatList<ChatRow>>(null);
   /** The newest message at the moment you scrolled up, or null while you are at the bottom. */
   const [leftAt, setLeftAt] = useState<string | null>(null);
   const [reported, setReported] = useState<{ id: string; sender: PersonSummary } | null>(null);
@@ -103,7 +115,6 @@ function Messages({ chat }: { chat: Chat }) {
   const loaded = messages.data?.pages.flatMap((page) => page.messages) ?? [];
   const rows = chatRows(loaded, outgoing, userId);
   const newest = rows[0]?.key ?? null;
-  const goToNewest = () => list.current?.scrollToOffset({ offset: 0, animated: true });
   const missed = leftAt
     ? rows
         .slice(
@@ -120,6 +131,9 @@ function Messages({ chat }: { chat: Chat }) {
     const isFarUp = nativeEvent.contentOffset.y > FAR_UP;
     if (isFarUp !== (leftAt !== null)) setLeftAt(isFarUp ? newest : null);
   };
+
+  // With messages of your own still waiting, the rest can fail to load underneath them.
+  const hasFailed = messages.isFetchNextPageError || (messages.isError && !messages.data);
 
   if (rows.length === 0) {
     if (messages.isError) {
@@ -157,7 +171,7 @@ function Messages({ chat }: { chat: Chat }) {
           )
         }
         ListFooterComponent={
-          messages.isFetchNextPageError ? (
+          hasFailed ? (
             <View style={styles.older}>
               <AppText variant="small" tone="quiet">
                 {"Older messages didn't load."}
@@ -165,10 +179,10 @@ function Messages({ chat }: { chat: Chat }) {
               <Button
                 label="Try again"
                 variant="plain"
-                onPress={() => void messages.fetchNextPage()}
+                onPress={() => void (messages.data ? messages.fetchNextPage() : messages.refetch())}
               />
             </View>
-          ) : messages.hasNextPage ? (
+          ) : messages.hasNextPage || messages.isPending ? (
             <View style={styles.older} accessibilityLabel="Loading older messages">
               <ActivityIndicator color={colors.lit} />
             </View>
@@ -177,7 +191,8 @@ function Messages({ chat }: { chat: Chat }) {
           )
         }
         onEndReached={() => {
-          if (messages.hasNextPage && !messages.isFetching && !messages.isFetchNextPageError) {
+          // Not held up by a refresh in the background: this is only called once for each page.
+          if (messages.hasNextPage && !messages.isFetchingNextPage && !hasFailed) {
             void messages.fetchNextPage();
           }
         }}
@@ -194,7 +209,7 @@ function Messages({ chat }: { chat: Chat }) {
           icon="chevron-down"
           label={missed > 0 ? 'Go to the newest message, new messages' : 'Go to the newest message'}
           badge={missed}
-          onPress={goToNewest}
+          onPress={() => goToNewest(list)}
           style={styles.toNewest}
         />
       ) : null}

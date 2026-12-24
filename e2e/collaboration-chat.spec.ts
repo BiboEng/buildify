@@ -111,9 +111,15 @@ test('older messages load as you scroll up', async ({ page }) => {
   expect(new Set(loaded.ids).size).toBe(loaded.ids.length);
   expect(loaded.end.nextCursor).toBeNull();
 
-  await page.getByRole('button', { name: /^Go to the newest message/ }).click();
+  // Two ways back down: the button, and sending something.
+  const toNewest = page.getByRole('button', { name: /^Go to the newest message/ });
+  await toNewest.click();
   await expect(page.getByText('After six works.')).toBeInViewport();
-  await expect(page.getByRole('button', { name: /^Go to the newest message/ })).toBeHidden();
+  await expect(toNewest).toBeHidden();
+  await page.mouse.wheel(0, -1500);
+  await expect(toNewest).toBeVisible();
+  await send(page, 'Down here');
+  await expect(page.getByText('Down here')).toBeInViewport();
 });
 
 test('older messages that fail to load can be tried again', async ({ page }) => {
@@ -170,6 +176,24 @@ test('what you were writing is still there when you come back', async ({ page })
   await page.getByRole('button', { name: 'Back' }).click();
   await chatWith('Tess Moreau').click();
   await expect(box).toHaveValue('');
+});
+
+test('a queued message does not pretend to be the start of the chat', async ({ page }) => {
+  await openApp(page, { asDemoAccount: true });
+  await page.getByRole('tab', { name: /^Matches/ }).click();
+  await page.evaluate(() => globalThis.__buildifyDemo.controls.setOnline(false));
+  await page.getByRole('button', { name: /^Tess Moreau, / }).click();
+  await expect(page.getByText("You're offline", { exact: true })).toBeVisible();
+
+  await send(page, 'Written without the rest of the chat');
+  await expect(page.getByText("Older messages didn't load.")).toBeVisible();
+  await expect(page.getByText(/^You matched with Tess Moreau on/)).toHaveCount(0);
+
+  // Once the connection is back, the rest loads and the message goes out, both by themselves.
+  await page.evaluate(() => globalThis.__buildifyDemo.controls.setOnline(true));
+  await expect(page.getByText('After six works. I will bring the list.')).toHaveCount(2);
+  await expect.poll(() => timesPosted(page, 'Written without the rest of the chat')).toBe(1);
+  await expect(page.getByText(/^Not sent/)).toBeHidden();
 });
 
 test('a chat that ends while you are in it closes at once', async ({ page }) => {

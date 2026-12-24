@@ -70,12 +70,13 @@ function useWelcome([step]: TeamStep[], chat: DirectChat) {
   }, [step?.kind, joined]);
 }
 
-const WHY = {
-  theirs: 'You matched on this',
-  full: 'You matched on this. All its roles are filled.',
+/** What you matched on, and whose turn it is. */
+const nextTurn = (firstName: string) => ({
+  theirs: `You matched on this. ${firstName} can invite you to join.`,
+  full: `You matched on this. Add a role with room to invite ${firstName}.`,
   closed: 'You matched on this. It is closed now.',
-  unknown: 'You matched on this',
-} as const;
+  unknown: 'You matched on this.',
+});
 
 interface StepProps {
   step: TeamStep;
@@ -154,7 +155,7 @@ function Step({ step, chat, onInvite, onJoined }: StepProps) {
         </View>
       );
     case 'project':
-      return <Strip project={step.project} detail={WHY[step.why]} />;
+      return <Strip project={step.project} detail={nextTurn(firstName)[step.why]} />;
   }
 }
 
