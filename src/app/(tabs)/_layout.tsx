@@ -2,13 +2,18 @@ import { Tabs } from 'expo-router';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText } from '@/components/app-text';
 import { Icon, type IconName } from '@/components/icon';
+import { useTextScale } from '@/lib/text-scale';
 import { useUnreadTotal } from '@/queries/chats';
 import { useInvites } from '@/queries/teams';
 import { useSession } from '@/providers/session';
 import { colors, type } from '@/theme';
 
-const TAB_BAR_HEIGHT = 58;
+/** Room for the icon and the space around it. The label comes on top of this. */
+const TAB_BAR_BASE = 44;
+/** Tab labels grow with larger text, but only as far as four of them still fit side by side. */
+const LARGEST_LABEL = 1.35;
 
 function tabIcon(name: IconName) {
   return function TabIcon({ focused }: { focused: boolean }) {
@@ -16,8 +21,22 @@ function tabIcon(name: IconName) {
   };
 }
 
+function TabLabel({ focused, children }: { focused: boolean; children: string }) {
+  return (
+    <AppText
+      variant="tab"
+      tone={focused ? 'lit' : 'quiet'}
+      numberOfLines={1}
+      maxFontSizeMultiplier={LARGEST_LABEL}
+    >
+      {children}
+    </AppText>
+  );
+}
+
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const labelHeight = type.tab.lineHeight * Math.min(useTextScale(), LARGEST_LABEL);
   const { userId } = useSession();
   const unread = useUnreadTotal();
   const { data: invites = [] } = useInvites();
@@ -33,14 +52,14 @@ export default function TabsLayout() {
         headerShadowVisible: false,
         sceneStyle: { backgroundColor: colors.bench },
         tabBarStyle: {
-          height: TAB_BAR_HEIGHT + insets.bottom,
+          height: TAB_BAR_BASE + labelHeight + insets.bottom,
           paddingTop: 5,
           backgroundColor: colors.panel,
           borderTopColor: colors.line,
         },
         tabBarActiveTintColor: colors.lit,
         tabBarInactiveTintColor: colors.quiet,
-        tabBarLabelStyle: type.tab,
+        tabBarLabel: TabLabel,
         tabBarBadgeStyle: { backgroundColor: colors.lit, color: colors.ink },
         tabBarHideOnKeyboard: true,
       }}
