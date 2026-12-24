@@ -1,0 +1,189 @@
+# Buildify
+
+Find people to build projects with. Someone with a project finds people for it. Someone with skills
+but no idea finds a project, or another person to come up with one together. Swipe, match, chat, and
+form a team.
+
+Built with Expo SDK 58, Expo Router, TypeScript and Supabase, for iOS and Android. It also runs on
+the web, which the tests use.
+
+There are two ways to run it. **Demo mode** needs nothing but Node and keeps everything in memory.
+**Supabase mode** uses a real database, on your computer or hosted.
+
+- [Run the demo](#run-the-demo)
+- [Run it with local Supabase](#run-it-with-local-supabase)
+- [Open it on a real phone](#open-it-on-a-real-phone)
+- [Connect a hosted Supabase project](#connect-a-hosted-supabase-project)
+- [What is different on Windows with WSL](#what-is-different-on-windows-with-wsl)
+- [Tests](#tests)
+
+You need Node 22.13 or newer. Run every command from this folder, in PowerShell on Windows.
+
+## Run the demo
+
+```
+npm install
+npm start
+```
+
+Press `w` to open it in a browser. For your phone, see [below](#open-it-on-a-real-phone).
+
+On the log-in screen, **Use the demo account** opens an account that already has a project, a team,
+matches and chats. Or create your own: the sample people like you back, answer messages, accept
+invites and invite you to their projects, so you can try everything alone.
+
+The demo forgets everything when the app reloads. To try it as two people, log out and create a
+second account without reloading.
+
+## Run it with local Supabase
+
+This runs a complete Supabase on your computer: database, log-in, live updates and file storage.
+
+**1. Start it.** This works with Docker Desktop. Without Docker, it runs inside WSL on its own, which
+needs Ubuntu 22.04 or newer (`wsl --install` if you have no WSL yet).
+
+```
+npm run db:start
+```
+
+The first start downloads Supabase, which takes a few minutes and about 1.5 GB of disk. When it is
+ready it prints a table. Copy the value next to **Publishable**.
+
+**2. Create the tables and sample people.**
+
+```
+npm run db:reset
+```
+
+Run this again whenever you want to start over. It deletes everything in the local database first.
+
+**3. Tell the app to use it.** Copy `.env.example` to `.env` and fill it in:
+
+```
+EXPO_PUBLIC_API_MODE=supabase
+EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<the Publishable value from step 1>
+```
+
+**4. Start the app** with `npm start`, and press `w`. Restart Expo after every change to `.env`.
+
+Create an account, or log in as one of the sample people. Their emails and password are at the top of
+`supabase/seed.sql`.
+
+You can look inside the database at http://127.0.0.1:54323. Stop everything with `npm run db:stop`.
+Your data is still there next time.
+
+## Open it on a real phone
+
+Install **Expo Go** from the App Store or Google Play. It has to support SDK 58, which the current
+store version does.
+
+### Demo mode
+
+1. Put the phone and the computer on the same Wi-Fi.
+2. Run `npm start` **in PowerShell, not inside WSL**.
+3. Scan the QR code, with the Camera app on an iPhone or inside Expo Go on Android.
+
+If the phone cannot connect:
+
+- The first time, Windows asks whether Node.js may use the network. Allow it.
+- Windows blocks this on networks marked **Public**. At home, open Settings > Network & internet >
+  Wi-Fi > your network, and choose **Private network**. Do not do this in a café or at school.
+- School and office networks often keep devices apart, and then nothing on this list helps. Use a
+  tunnel instead: `npm install -g @expo/ngrok`, then `npx expo start --tunnel`.
+
+### With Supabase
+
+`127.0.0.1` and `localhost` always mean "this device". On your phone that is the phone itself, so the
+address that works in your browser cannot work there. Local Supabase also only listens to programs on
+your own computer.
+
+**The simple way is a [hosted project](#connect-a-hosted-supabase-project).** Its address works from
+anywhere.
+
+To use local Supabase from your phone, Windows has to pass connections on to it:
+
+1. Find your computer's address on the network. Run `ipconfig` and look for **IPv4 Address** under
+   your Wi-Fi adapter, for example `192.168.1.20`. Ignore the one called `vEthernet (WSL)`.
+2. Open PowerShell **as administrator** and run:
+
+   ```powershell
+   netsh interface portproxy add v4tov4 listenaddress=0.0.0.0 listenport=54331 connectaddress=127.0.0.1 connectport=54321
+   New-NetFirewallRule -DisplayName "Buildify phone testing" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 54331 -Profile Private
+   ```
+
+3. In `.env`, use your own address with the new port, then restart Expo:
+
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=http://192.168.1.20:54331
+   ```
+
+4. When you are done, close it again, also as administrator:
+
+   ```powershell
+   netsh interface portproxy delete v4tov4 listenaddress=0.0.0.0 listenport=54331
+   Remove-NetFirewallRule -DisplayName "Buildify phone testing"
+   ```
+
+Only do this on a network you trust. Local Supabase uses the same keys on every computer, so while
+this is open, anyone on the network could read your test data. These port forwarding steps follow
+Microsoft's documentation but have not been tried with this project.
+
+## Connect a hosted Supabase project
+
+These steps have not been run, because this project was built against local Supabase only.
+
+1. Create a project at https://supabase.com/dashboard and keep its database password.
+2. Connect this folder to it and create the tables. The project ref is the part of the dashboard
+   address after `/project/`.
+
+   ```
+   npx supabase login
+   npx supabase link --project-ref <project-ref>
+   npx supabase db push
+   ```
+
+   This does not add the sample people, and it should not: their password is in this repository.
+
+3. In the dashboard, open **Connect** and copy the project URL and the **publishable** key into
+   `.env`:
+
+   ```
+   EXPO_PUBLIC_API_MODE=supabase
+   EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+   ```
+
+   Never use the secret or service role key. Everything in `.env` ends up inside the app, and that
+   key gets around every security rule.
+
+4. Decide about email confirmation, under **Authentication > Sign In / Providers > Email**. New
+   projects ask people to confirm their address, but Supabase's built-in email only reaches members of
+   your own team and sends two messages an hour. While you are testing, turn **Confirm email** off.
+   Before real people use it, turn it on and set up your own email service under
+   **Authentication > Emails > SMTP Settings**.
+5. On the same page, set the minimum password length to 8, which is what the app asks for.
+6. Restart Expo with `npm start`.
+
+## What is different on Windows with WSL
+
+|                             | On Windows with WSL                                                                                                                                                         |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where to run commands       | PowerShell, in this folder. The app and Expo run on Windows. Only Supabase runs inside WSL, and `npm run db:*` does that for you.                                           |
+| Why not run Expo inside WSL | WSL has its own network, so the QR code would point to an address your phone cannot reach. File changes on the Windows drive are also not noticed reliably from inside WSL. |
+| Docker                      | Not needed. If Docker Desktop is running, `npm run db:start` uses it. The database it creates is separate from the one in WSL.                                              |
+| `localhost`                 | Windows can open what runs in WSL at `127.0.0.1`. Your phone cannot.                                                                                                        |
+| Where the database lives    | Inside WSL, in `~/.supabase`, because Postgres cannot keep its files on the Windows drive. The Supabase program itself is in `~/.cache/buildify`.                           |
+| Getting the space back      | Run `npm run supabase -- stack destroy`, then delete those two folders inside WSL.                                                                                          |
+
+## Tests
+
+```
+npm run check        type check, lint, unit tests and a scan for secrets
+npm run test:e2e     the web app at phone size, in demo mode
+npm run test:db      the database and its security rules, needs npm run db:start
+```
+
+The browser tests need a one-time `npx playwright install chromium`. Screenshots go to `.screens/`.
+
+`CLAUDE.md` explains how the code is organised, `DECISIONS.md` why, and `PROGRESS.md` what is next.
