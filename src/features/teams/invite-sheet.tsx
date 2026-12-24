@@ -28,10 +28,14 @@ export function InviteSheet({ chat, projects, isOpen, onClose }: InviteSheetProp
   const { data: person } = usePerson(chat.person.id);
   const invite = useInvite();
   const [chosen, setChosen] = useState<string | null>(null);
+  // Sending an invite changes what is left to offer. The sheet keeps showing what it did until it
+  // is gone, or it would empty itself on the way out.
+  const [offered, setOffered] = useState(projects);
+  if (isOpen && offered !== projects) setOffered(projects);
   const firstName = firstNameOf(chat.person);
   const has = (skill: string) => person?.skills.some((item) => item === skill) ?? false;
 
-  const roles = projects.flatMap(openRoles);
+  const roles = offered.flatMap(openRoles);
   const suggested = roles.find(({ skill }) => has(skill)) ?? (roles.length === 1 ? roles[0] : null);
   const roleId = roles.some(({ id }) => id === chosen) ? chosen : (suggested?.id ?? null);
 
@@ -48,8 +52,8 @@ export function InviteSheet({ chat, projects, isOpen, onClose }: InviteSheetProp
       isOpen={isOpen}
       onClose={close}
       title={
-        projects.length === 1
-          ? `Invite ${firstName} to ${projects[0]?.title}`
+        offered.length === 1
+          ? `Invite ${firstName} to ${offered[0]?.title}`
           : `Invite ${firstName} to a project`
       }
       footer={
@@ -65,9 +69,14 @@ export function InviteSheet({ chat, projects, isOpen, onClose }: InviteSheetProp
         </>
       }
     >
-      {projects.map((project) => (
+      {roles.length === 0 ? (
+        <AppText tone="quiet" style={styles.none}>
+          None of your projects has room right now.
+        </AppText>
+      ) : null}
+      {offered.map((project) => (
         <View key={project.id} accessibilityRole="radiogroup" style={styles.roles}>
-          {projects.length > 1 ? (
+          {offered.length > 1 ? (
             <AppText variant="strong" heading style={styles.project}>
               {project.title}
             </AppText>
@@ -89,6 +98,8 @@ export function InviteSheet({ chat, projects, isOpen, onClose }: InviteSheetProp
 }
 
 const styles = StyleSheet.create({
-  roles: { borderTopWidth: 1, borderTopColor: colors.line },
+  /** The line under the last role is also the line above the footer. */
+  roles: { marginBottom: -1, borderTopWidth: 1, borderTopColor: colors.line },
+  none: { paddingHorizontal: space.lg, paddingBottom: space.lg },
   project: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },
 });

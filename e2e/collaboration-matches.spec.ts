@@ -80,15 +80,36 @@ test('declining an invite keeps the chat', async ({ page }) => {
   await expect(row(page, 'Omar Reyes')).toBeVisible();
 });
 
-test('an invite to a role that was just filled says so', async ({ page }) => {
+test('losing the role to someone else says why the invite is gone', async ({ page }) => {
   await openApp(page, { asDemoAccount: true });
   await goTo(page, '/matches');
   const join = page.getByRole('button', { name: 'Join Flat-pack pedalboard' });
   await expect(join).toBeVisible();
-  await page.evaluate(() => globalThis.__buildifyDemo.controls.fail('teams.answer', 'role_full'));
+  // Theo gets the only spot a moment before, and this phone has not heard about it yet.
+  await page.evaluate(() => {
+    const { store } = globalThis.__buildifyDemo.controls.backend;
+    const joinedAt = new Date().toISOString();
+    const roleId = 'pedalboard:web';
+    store.members.push({ projectId: 'pedalboard', personId: 'theo', roleId, joinedAt });
+    store.invites.forEach((invite) => (invite.status = 'cancelled'));
+  });
   await join.click();
-  await expect(page.getByText('That role is already filled')).toBeVisible();
+  await expect(
+    page.getByText('The Web role was just filled. Omar can invite you to another one.'),
+  ).toBeVisible();
+  await expect(page.getByText('Waiting for your answer')).toBeHidden();
   await expect(page.getByText("You're on the team")).toBeHidden();
+});
+
+test('an answer that does not get through can be given again', async ({ page }) => {
+  await openApp(page, { asDemoAccount: true });
+  await goTo(page, '/matches');
+  await page.evaluate(() => globalThis.__buildifyDemo.controls.fail('teams.answer', 'offline'));
+  const join = page.getByRole('button', { name: 'Join Flat-pack pedalboard' });
+  await join.click();
+  await expect(page.getByText("You're offline", { exact: true })).toBeVisible();
+  await join.click();
+  await expect(page.getByText("You're on the team")).toBeVisible();
 });
 
 test('an empty toolbox leads to the deck', async ({ page }) => {

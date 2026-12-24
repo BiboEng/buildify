@@ -3,11 +3,16 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { useNotice } from '@/components/sheet';
 import { InlineError } from '@/components/states';
+import { errorCode, errorCopy, type ErrorCode } from '@/domain/errors';
+import { skillLabel } from '@/domain/skills';
 import type { Invite } from '@/domain/types';
 import { useAnswerInvite } from '@/queries/teams';
 import { space } from '@/theme';
 
 import { firstNameOf } from './names';
+
+/** After these the invite is over and leaves the screen, so its buttons cannot show the reason. */
+const OVER: ErrorCode[] = ['role_full', 'invite_not_open', 'project_not_open', 'not_found'];
 
 interface InviteAnswerProps {
   invite: Invite;
@@ -19,22 +24,31 @@ export function InviteAnswer({ invite, onJoined }: InviteAnswerProps) {
   const notify = useNotice();
   const answer = useAnswerInvite();
   const isAccepting = answer.isPending && answer.variables.accept;
+  const isOver = OVER.includes(errorCode(answer.error));
+  const owner = firstNameOf(invite.from);
 
   const give = async (accept: boolean) => {
     try {
       // The invite can leave the screen before this is done, and callbacks given to `mutate` would
       // leave with it.
       await answer.mutateAsync({ inviteId: invite.id, accept });
-    } catch {
-      return; // Shown below.
+    } catch (error) {
+      const { title, detail } = errorCopy(error);
+      if (errorCode(error) === 'role_full') {
+        const role = skillLabel(invite.skill);
+        notify(`The ${role} role was just filled. ${owner} can invite you to another one.`);
+      } else if (OVER.includes(errorCode(error))) {
+        notify(`${title}. ${detail}`);
+      }
+      return;
     }
     if (accept) onJoined(invite);
-    else notify(`Invite declined. You can still chat with ${firstNameOf(invite.from)}.`);
+    else notify(`Invite declined. You can still chat with ${owner}.`);
   };
 
   return (
     <View style={styles.answer}>
-      <InlineError error={answer.error} />
+      {isOver ? null : <InlineError error={answer.error} />}
       <View style={styles.buttons}>
         <Button
           label="Join the team"
