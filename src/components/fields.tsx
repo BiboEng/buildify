@@ -165,7 +165,7 @@ export function CheckRow({
   return (
     <Pressable
       accessibilityRole={kind}
-      accessibilityState={{ checked }}
+      aria-checked={checked}
       accessibilityLabel={accessibilityLabel ?? (typeof label === 'string' ? label : undefined)}
       onPress={() => onChange(kind === 'radio' ? true : !checked)}
       testID={testID}
@@ -205,7 +205,8 @@ export function Option({ label, selected, onPress, disabled = false, testID }: O
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected, disabled }}
+      aria-checked={selected}
+      aria-disabled={disabled}
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}

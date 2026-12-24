@@ -89,7 +89,9 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: isOff, busy: loading }}
+      // The aria props work on phones too. Browsers ignore accessibilityState.
+      aria-disabled={isOff}
+      aria-busy={loading}
       disabled={isOff}
       onPress={onPress}
       testID={testID}
@@ -136,7 +138,7 @@ export function IconButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={badge > 0 ? `${label}, ${badge}` : label}
-      accessibilityState={{ disabled }}
+      aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
       testID={testID}
