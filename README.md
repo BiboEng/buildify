@@ -15,6 +15,7 @@ There are two ways to run it. **Demo mode** needs nothing but Node and keeps eve
 - [Open it on a real phone](#open-it-on-a-real-phone)
 - [Connect a hosted Supabase project](#connect-a-hosted-supabase-project)
 - [What is different on Windows with WSL](#what-is-different-on-windows-with-wsl)
+- [How it is built](#how-it-is-built)
 - [Tests](#tests)
 
 You need Node 22.13 or newer. Run every command from this folder, in PowerShell on Windows.
@@ -213,6 +214,70 @@ people's data private, such as Sign in with Apple. That is not built yet.
 | `localhost`                 | Windows can open what runs in WSL at `127.0.0.1`. Your phone cannot.                                                                                                        |
 | Where the database lives    | Inside WSL, in `~/.supabase`, because Postgres cannot keep its files on the Windows drive. The Supabase program itself is in `~/.cache/buildify`.                           |
 | Getting the space back      | Run `npm run supabase -- stack destroy`, then delete those two folders inside WSL.                                                                                          |
+
+## How it is built
+
+```mermaid
+flowchart TB
+  subgraph phone["Phone"]
+    screens["Screens<br/>deck, matches, chat, projects, profile"]
+    data["Data layer<br/>loaded data and unsent messages"]
+    contract["API contract<br/>everything the app can ask for"]
+    demo["Demo backend<br/>in memory"]
+    client["Supabase client"]
+    screens --> data --> contract
+    contract -->|demo mode| demo
+    contract -->|Supabase mode| client
+  end
+
+  subgraph supabase["Supabase"]
+    auth["Auth<br/>accounts and sessions"]
+    functions["Database functions<br/>check who is asking and what they may do"]
+    tables[("Locked tables<br/>people, projects, matches, chats, invites")]
+    realtime["Realtime<br/>one private channel per person"]
+    storage["Storage<br/>photos"]
+    functions -->|read and save| tables
+    tables -->|something changed| realtime
+  end
+
+  google["Google"]
+  email["Email service"]
+
+  client -->|log in| auth
+  client -->|swipe, send, invite| functions
+  client -->|upload photo| storage
+  realtime -.->|look again| client
+  auth -->|who is this?| google
+  auth -->|send code| email
+```
+
+- **The database decides, not the phone.** The app cannot read or change a table. It can only call
+  functions, and each one works out who is asking from their log-in.
+- **The demo follows the same rules.** Screens only know the API contract, so they work the same with
+  either backend.
+
+### What happens when Ana writes to Ben
+
+```mermaid
+sequenceDiagram
+  participant Ana as Ana's phone
+  participant DB as Database
+  participant RT as Realtime
+  participant Ben as Ben's phone
+
+  Ana->>DB: Send this message
+  DB->>DB: Is Ana in this chat?
+  DB->>DB: Save the message
+  DB-->>Ana: Saved
+  DB->>RT: This chat changed
+  RT-->>Ben: Look again
+  Ben->>DB: What is new in this chat?
+  DB->>DB: Is Ben in this chat?
+  DB-->>Ben: The message
+```
+
+A live update only says that something changed, never what. Ben's phone has to ask for the message,
+so someone who was just removed or blocked gets nothing.
 
 ## Tests
 
