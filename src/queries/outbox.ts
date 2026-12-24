@@ -18,6 +18,12 @@ export interface OutgoingMessage {
 type OnSent = (message: Message) => void;
 
 /**
+ * How long to wait before trying again by itself when the server did not answer, although the phone
+ * has a connection. After the last one it is up to the person who wrote the message.
+ */
+export const RETRY_AFTER_MS = [5_000, 20_000, 60_000];
+
+/**
  * Keeps unsent messages outside the chat screen, so they survive going back and forth. Each one
  * keeps its id when it is retried, so it can never be posted twice.
  */
@@ -26,6 +32,8 @@ class Outbox {
   /** One line per chat, so a quick second message cannot overtake the first. */
   private readonly queues = new Map<string, Promise<void>>();
   private readonly listeners = new Set<() => void>();
+  /** How often each message was tried again by itself. */
+  private readonly retries = new Map<string, number>();
   onSent: OnSent = () => {};
 
   constructor() {
@@ -55,10 +63,12 @@ class Outbox {
   }
 
   discard(messageId: string): void {
+    this.retries.delete(messageId);
     this.update(this.messages.filter((message) => message.id !== messageId));
   }
 
   clear(): void {
+    this.retries.clear();
     this.update([]);
   }
 
@@ -94,7 +104,19 @@ class Outbox {
       this.discard(id);
     } catch (error) {
       this.setFailure(id, errorCode(error));
+      // Without a connection it goes out when there is one again.
+      if (errorCode(error) === 'offline' && api.connection.isOnline()) this.retryLater(id);
     }
+  }
+
+  private retryLater(messageId: string): void {
+    const count = this.retries.get(messageId) ?? 0;
+    const delay = RETRY_AFTER_MS[count];
+    const isStillThere = this.messages.some((message) => message.id === messageId);
+    if (delay === undefined || !isStillThere) return;
+    this.retries.set(messageId, count + 1);
+    // Does nothing if it was sent, deleted or is on its way by then.
+    setTimeout(() => this.retry(messageId), delay);
   }
 }
 

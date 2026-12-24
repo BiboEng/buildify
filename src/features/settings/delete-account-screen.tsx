@@ -33,10 +33,15 @@ export function DeleteAccountScreen() {
       confirmLabel: 'Delete my account',
       isDanger: true,
     });
-    // Once nobody is logged in, the root layout goes back to the start by itself.
-    if (confirmed) {
-      deleteAccount.mutate(undefined, { onSuccess: () => notify('Your account is deleted.') });
+    if (!confirmed) return;
+    try {
+      // Once nobody is logged in, the root layout goes back to the start by itself. That can be
+      // before this is done, and callbacks given to `mutate` would leave with the screen.
+      await deleteAccount.mutateAsync();
+    } catch {
+      return; // Shown above the button.
     }
+    notify('Your account is deleted.');
   };
 
   if (projects.isPending || chats.isPending) {

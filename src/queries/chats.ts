@@ -59,8 +59,43 @@ export function addMessages(client: QueryClient, chatId: string, incoming: Messa
   });
 }
 
+/**
+ * Waits for the messages of a chat to finish loading. Resolves to false when they were not loading,
+ * or were thrown away.
+ *
+ * Loading a page, older ones included, ends by replacing everything with what was there when it
+ * started plus that page. Anything added in between is lost, so it has to be added again.
+ */
+function finishedLoading(client: QueryClient, chatId: string): Promise<boolean> {
+  const cache = client.getQueryCache();
+  const query = cache.find({ queryKey: keys.messages(chatId) });
+  if (query?.state.fetchStatus !== 'fetching') return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const stop = cache.subscribe((event) => {
+      if (event.query !== query) return;
+      if (event.type !== 'removed' && query.state.fetchStatus === 'fetching') return;
+      stop();
+      resolve(event.type !== 'removed');
+    });
+  });
+}
+
+/** Shows a message of your own that was just sent, also while the chat is still loading. */
+export async function addSent(client: QueryClient, message: Message): Promise<void> {
+  addMessages(client, message.chatId, [message]);
+  if (await finishedLoading(client, message.chatId)) {
+    addMessages(client, message.chatId, [message]);
+  }
+}
+
 /** Fetches only the newest page after a live update, however far back you have scrolled. */
 export async function refreshNewest(client: QueryClient, chatId: string): Promise<void> {
+  await fetchNewest(client, chatId);
+  // Asked for again and not remembered, because access may have changed in the meantime.
+  if (await finishedLoading(client, chatId)) await fetchNewest(client, chatId);
+}
+
+async function fetchNewest(client: QueryClient, chatId: string): Promise<void> {
   const loaded = client.getQueryData<MessagePages>(keys.messages(chatId));
   if (!loaded) return;
   const page = await api.chats.messages(chatId);

@@ -45,8 +45,14 @@ export function useSwiping(context: DeckContext, { enabled }: { enabled: boolean
       // A deck holds a limited number of cards, so there can be more.
       if (isLastCard) await deck.refetch();
     } catch (reason) {
-      setReturning({ key: cardKey(card), from: direction });
-      setError(reason);
+      if (errorCode(reason) === 'not_found') {
+        // The card stays away. After a pass that is what they wanted, so only a like needs a word.
+        if (direction === 'like') setError(reason);
+        if (isLastCard) await deck.refetch();
+      } else {
+        setReturning({ key: cardKey(card), from: direction });
+        setError(reason);
+      }
     } finally {
       if (isLastCard) setIsLoadingMore(false);
     }
@@ -80,7 +86,7 @@ export function useSwiping(context: DeckContext, { enabled }: { enabled: boolean
     loadError: cards ? null : deck.error,
     checkAgain,
     swipeCard,
-    /** Something went wrong with a swipe or an undo. The cards are back where they were. */
+    /** Something went wrong with a swipe or an undo. */
     error,
     dismissError: () => setError(null),
     canUndo: last !== null && !isLoadingMore,

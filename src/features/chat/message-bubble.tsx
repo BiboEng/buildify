@@ -12,6 +12,7 @@ import { Icon } from '@/components/icon';
 import { Avatar } from '@/components/photo';
 import type { PersonSummary } from '@/domain/types';
 import { useTextScale } from '@/lib/text-scale';
+import { useIsOnline } from '@/providers/connection';
 import { colors, radius, space, TOUCH_TARGET, type } from '@/theme';
 
 import type { MessageRow } from './chat-rows';
@@ -115,7 +116,7 @@ export function MessageBubble({
 
         {status === 'failed' ? (
           <NotSent
-            isOffline={message.failure === 'offline'}
+            couldNotConnect={message.failure === 'offline'}
             onRetry={onRetry}
             onDelete={onDelete}
           />
@@ -166,13 +167,15 @@ function Body({ parts, tone, onLongPress }: BodyProps) {
 }
 
 interface NotSentProps {
-  /** Goes out by itself later, so there is nothing to try again. */
-  isOffline: boolean;
+  /** It never reached the server. */
+  couldNotConnect: boolean;
   onRetry: () => void;
   onDelete: () => void;
 }
 
-function NotSent({ isOffline, onRetry, onDelete }: NotSentProps) {
+function NotSent({ couldNotConnect, onRetry, onDelete }: NotSentProps) {
+  // Goes out by itself later, so there is nothing to try again. With a connection there is.
+  const isOffline = !useIsOnline() && couldNotConnect;
   return (
     <View style={styles.notSent} accessibilityLiveRegion="polite">
       <View style={styles.reason}>

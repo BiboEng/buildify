@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
+import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
-import { EmptyView, ErrorView, LoadingView } from '@/components/states';
+import { EmptyView, ErrorView, InlineError, LoadingView } from '@/components/states';
 import { EmptyToolbox } from '@/components/workshop/toolbox';
 import type { Chat, DirectChat, Invite } from '@/domain/types';
 import { useJoinedSheet } from '@/features/teams/joined-sheet';
@@ -42,11 +43,12 @@ export function MatchesScreen() {
   const newMatches = all.filter(isNewMatch);
   const started = all.filter((chat) => !isNewMatch(chat));
 
-  if (!chats.data) {
+  // Without the invites, an empty toolbox could hide one that waits for an answer.
+  if (!chats.data || (all.length === 0 && !invites.data)) {
     return (
       <Screen scrolls={false} safeBottom={false}>
-        {chats.isError ? (
-          <ErrorView error={chats.error} onRetry={() => void refresh()} />
+        {chats.isError || invites.isError ? (
+          <ErrorView error={chats.error ?? invites.error} onRetry={() => void refresh()} />
         ) : (
           <LoadingView label="Loading your matches" />
         )}
@@ -82,6 +84,17 @@ export function MatchesScreen() {
         )}
         ListHeaderComponent={
           <>
+            {invites.isError && !invites.data ? (
+              <View style={styles.failed}>
+                <InlineError error={invites.error} />
+                <Button
+                  label="Load invites again"
+                  variant="secondary"
+                  loading={invites.isFetching}
+                  onPress={() => void invites.refetch()}
+                />
+              </View>
+            ) : null}
             {forMe.length > 0 ? <Invites invites={forMe} onJoined={showJoined} /> : null}
             {newMatches.length > 0 ? (
               <View>
@@ -145,4 +158,5 @@ const styles = StyleSheet.create({
   title: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },
   invites: { borderBottomWidth: 1, borderBottomColor: colors.line },
   hint: { padding: space.lg },
+  failed: { gap: space.sm, padding: space.lg },
 });

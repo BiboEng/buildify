@@ -31,16 +31,16 @@ export function usePersonMenu(person: PersonSummary, { projectId, onBlocked }: O
       isDanger: true,
     });
     if (!confirmed) return;
-    block.mutate(person.id, {
-      onSuccess: () => {
-        notify(`${firstName} is blocked. You can undo this in Settings.`);
-        onBlocked();
-      },
-      onError: (error) => {
-        const { title, detail } = errorCopy(error);
-        notify(`${title}. ${detail}`);
-      },
-    });
+    try {
+      // Their chat can close before this is done, and callbacks given to `mutate` would go with it.
+      await block.mutateAsync(person.id);
+    } catch (error) {
+      const { title, detail } = errorCopy(error);
+      notify(`${title}. ${detail}`);
+      return;
+    }
+    notify(`${firstName} is blocked. You can undo this in Settings.`);
+    onBlocked();
   };
 
   const items: MenuItem[] = [

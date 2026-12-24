@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 
 import { api } from '@/api';
 
-import { addMessages, refreshNewest } from './chats';
+import { addSent, refreshNewest } from './chats';
 import { keys } from './keys';
 import { outbox } from './outbox';
 
@@ -18,7 +18,7 @@ export function useLiveUpdates(userId: string | null): void {
   useEffect(() => {
     if (!userId) return;
     outbox.onSent = (message) => {
-      addMessages(client, message.chatId, [message]);
+      void addSent(client, message);
       void client.invalidateQueries({ queryKey: keys.chatList });
     };
     const refresh = (queryKey: readonly unknown[]) => void client.invalidateQueries({ queryKey });

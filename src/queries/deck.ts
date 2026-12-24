@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/api';
 import { cardKey, cardTarget } from '@/domain/cards';
+import { errorCode } from '@/domain/errors';
 import type { DeckCard, DeckContext, SwipeDirection } from '@/domain/types';
 
 import { keys } from './keys';
@@ -26,7 +27,10 @@ function without(cards: DeckCard[] | undefined, card: DeckCard): DeckCard[] {
   return (cards ?? []).filter((item) => cardKey(item) !== cardKey(card));
 }
 
-/** Takes the card off the deck straight away, and puts it back on top if the swipe fails. */
+/**
+ * Takes the card off the deck straight away, and puts it back on top if the swipe fails. Not when
+ * the person or project is gone: that card would fail every time and block the ones under it.
+ */
 export function useSwipe(context: DeckContext) {
   const client = useQueryClient();
   const deckKey = keys.deck(context);
@@ -37,7 +41,8 @@ export function useSwipe(context: DeckContext) {
     onMutate: ({ card }) => {
       client.setQueryData<DeckCard[]>(deckKey, (cards) => without(cards, card));
     },
-    onError: (_error, { card }) => {
+    onError: (error, { card }) => {
+      if (errorCode(error) === 'not_found') return;
       client.setQueryData<DeckCard[]>(deckKey, (cards) => [card, ...without(cards, card)]);
     },
     onSuccess: ({ match }) => {
