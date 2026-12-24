@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 
 import { usePersonMenu } from '@/components/person-menu';
-import { MenuSheet, useConfirm, useNotice, type MenuItem } from '@/components/sheet';
-import { errorCopy } from '@/domain/errors';
+import { MenuSheet, type MenuItem } from '@/components/sheet';
 import type { Chat, DirectChat, PersonSummary, TeamChat } from '@/domain/types';
 import { firstNameOf } from '@/features/teams/names';
+import { useAskFirst } from '@/features/teams/use-ask-first';
 import { useLeaveTeam } from '@/features/teams/use-leave-team';
 import { useSession } from '@/providers/session';
 import { useUnmatch } from '@/queries/safety';
@@ -26,31 +26,21 @@ export function ChatMenu({ chat, ...props }: MenuProps & { chat: Chat }) {
 
 function DirectMenu({ chat, isOpen, onClose, onLeft }: MenuProps & { chat: DirectChat }) {
   const router = useRouter();
-  const confirm = useConfirm();
-  const notify = useNotice();
-  const unmatch = useUnmatch();
+  const askFirst = useAskFirst();
+  const { mutateAsync: unmatch } = useUnmatch();
   const personItems = usePersonMenu(chat.person, { onBlocked: onLeft });
   const firstName = firstNameOf(chat.person);
 
   const askToUnmatch = async () => {
-    const confirmed = await confirm({
+    const isOver = await askFirst({
       title: `Unmatch ${chat.person.name}?`,
       message:
         "This chat closes for both of you and can't be opened again. Teams you share stay as they are.",
       confirmLabel: 'Unmatch',
-      isDanger: true,
+      run: () => unmatch(chat.matchId),
+      done: `You unmatched ${firstName}.`,
     });
-    if (!confirmed) return;
-    unmatch.mutate(chat.matchId, {
-      onSuccess: () => {
-        notify(`You unmatched ${firstName}.`);
-        onLeft();
-      },
-      onError: (error) => {
-        const { title, detail } = errorCopy(error);
-        notify(`${title}. ${detail}`);
-      },
-    });
+    if (isOver) onLeft();
   };
 
   const items: MenuItem[] = [

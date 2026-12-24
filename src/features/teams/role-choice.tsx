@@ -23,7 +23,7 @@ export function RoleChoice({ skill, isMatch, detail, selected, onSelect }: RoleC
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+      aria-checked={selected}
       accessibilityLabel={[label, detail].filter(Boolean).join(', ')}
       onPress={onSelect}
       style={({ pressed }) => [

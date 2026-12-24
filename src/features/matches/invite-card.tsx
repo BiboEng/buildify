@@ -56,7 +56,7 @@ export function InviteCard({ invite, isMatch, onJoined }: InviteCardProps) {
 }
 
 const styles = StyleSheet.create({
-  shrink: { flexShrink: 1, minWidth: 0 },
+  shrink: { flexShrink: 1 },
   invite: {
     flexDirection: 'row',
     borderTopWidth: 1,

@@ -1,32 +1,22 @@
-import { useConfirm, useNotice } from '@/components/sheet';
-import { errorCopy } from '@/domain/errors';
 import type { ProjectSummary } from '@/domain/types';
 import { useLeaveProject } from '@/queries/teams';
 
-/** Asks first, then leaves. The same words whether you leave from the project or its chat. */
+import { useAskFirst } from './use-ask-first';
+
+/** The same question whether you leave from the project or from its chat. */
 export function useLeaveTeam(onLeft: () => void) {
-  const confirm = useConfirm();
-  const notify = useNotice();
-  const leave = useLeaveProject();
+  const askFirst = useAskFirst();
+  const { mutateAsync: leave } = useLeaveProject();
 
   return async (project: ProjectSummary) => {
-    const confirmed = await confirm({
+    const hasLeft = await askFirst({
       title: `Leave ${project.title}?`,
       message:
-        'Your role opens again and you lose the team chat. The owner has to invite you if you want to come back.',
+        'Your role opens again and you lose the team chat. To come back, you need a new invite.',
       confirmLabel: 'Leave the team',
-      isDanger: true,
+      run: () => leave(project.id),
+      done: `You left ${project.title}.`,
     });
-    if (!confirmed) return;
-    leave.mutate(project.id, {
-      onSuccess: () => {
-        notify(`You left ${project.title}.`);
-        onLeft();
-      },
-      onError: (error) => {
-        const { title, detail } = errorCopy(error);
-        notify(`${title}. ${detail}`);
-      },
-    });
+    if (hasLeft) onLeft();
   };
 }

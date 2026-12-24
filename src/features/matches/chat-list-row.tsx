@@ -93,8 +93,8 @@ function lastWords(chat: Chat, myId: string): string {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, minWidth: 0 },
-  shrink: { flexShrink: 1, minWidth: 0 },
+  fill: { flex: 1 },
+  shrink: { flexShrink: 1 },
   time: { flexShrink: 0 },
   row: {
     flexDirection: 'row',
