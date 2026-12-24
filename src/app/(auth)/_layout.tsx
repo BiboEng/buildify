@@ -2,6 +2,9 @@ import { Stack } from 'expo-router';
 
 import { stackOptions } from '@/navigation-theme';
 
+/** Without this the first screen would be the first file in the folder, which is the log in. */
+export const unstable_settings = { anchor: 'welcome' };
+
 export default function AuthLayout() {
   return (
     <Stack screenOptions={stackOptions}>
