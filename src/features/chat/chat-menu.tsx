@@ -82,12 +82,18 @@ function TeamMenu({ chat, isOpen, onClose, onLeft }: MenuProps & { chat: TeamCha
 interface MessageMenuProps {
   /** Stays set while the menu closes, or the menu would vanish instead of sliding away. */
   message: { id: string; sender: PersonSummary };
+  chatId: string;
   isOpen: boolean;
   onClose: () => void;
 }
 
 /** For one message by someone else. */
-export function MessageMenu({ message: { id, sender }, isOpen, onClose }: MessageMenuProps) {
+export function MessageMenu({
+  message: { id, sender },
+  chatId,
+  isOpen,
+  onClose,
+}: MessageMenuProps) {
   const router = useRouter();
   return (
     <MenuSheet
@@ -101,7 +107,7 @@ export function MessageMenu({ message: { id, sender }, isOpen, onClose }: Messag
           onPress: () =>
             router.push({
               pathname: '/report',
-              params: { personId: sender.id, messageId: id },
+              params: { personId: sender.id, messageId: id, chatId },
             }),
         },
       ]}

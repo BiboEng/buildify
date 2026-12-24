@@ -197,6 +197,7 @@ function Messages({ chat }: { chat: Chat }) {
       {reported ? (
         <MessageMenu
           message={reported}
+          chatId={chat.id}
           isOpen={isMessageMenuOpen}
           onClose={() => setIsMessageMenuOpen(false)}
         />
