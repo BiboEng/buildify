@@ -1,12 +1,12 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Icon } from '@/components/icon';
 import { Fact } from '@/components/list';
 import { Avatar } from '@/components/photo';
-import { PegHoles, ShadowBoard, useToolsPerRow } from '@/components/tools/shadow-board';
+import { PegHoles, ToolSlot } from '@/components/tools/shadow-board';
 import { Tool } from '@/components/tools/tool';
 import { LabelStrip } from '@/components/workshop/label-strip';
 import { StageSticker } from '@/components/workshop/sticker';
@@ -17,9 +17,9 @@ import { cardReasons } from '@/domain/ranking';
 import { skillArea } from '@/domain/skills';
 import type { DeckCard } from '@/domain/types';
 import { useTextScale } from '@/lib/text-scale';
-import { colors, radius, space } from '@/theme';
+import { colors, MAX_WIDTH, radius, space } from '@/theme';
 
-import { cardSlots } from './card-content';
+import { cardSlots, toolsThatFit } from './card-content';
 
 /** The photo, or their board seen from close up when there is no photo. */
 function CardPicture({ card, isTight }: { card: DeckCard; isTight: boolean }) {
@@ -62,6 +62,7 @@ function sentence(reasons: string[]): string {
 
 /** Below this height, at normal text size, the card keeps only what helps you decide. */
 const ROOMY_HEIGHT = 500;
+const BOARD_MARGIN = space.md;
 
 /**
  * One design for both projects and people. The label strip says which one this is.
@@ -70,15 +71,22 @@ const ROOMY_HEIGHT = 500;
  * The tools always stay whole, because they are the quickest way to see whether it fits.
  */
 export function SwipeCard({ card }: { card: DeckCard }) {
-  const [height, setHeight] = useState(ROOMY_HEIGHT);
-  const isTight = height / useTextScale() < ROOMY_HEIGHT;
+  const screen = useWindowDimensions();
+  // A first guess that is right on every phone, so nothing moves once the card is measured.
+  const [size, setSize] = useState({
+    width: Math.min(screen.width, MAX_WIDTH) - space.xl * 2,
+    height: ROOMY_HEIGHT,
+  });
+  const textScale = useTextScale();
+  const isTight = size.height / textScale < ROOMY_HEIGHT;
   const slots = cardSlots(card);
-  const visible = slots.slice(0, useToolsPerRow());
+  const perRow = toolsThatFit(slots, size.width - BOARD_MARGIN * 2, textScale);
+  const visible = slots.slice(0, perRow);
   const hidden = slots.length - visible.length;
   const [mainReason, ...otherReasons] = cardReasons(card);
 
   return (
-    <View style={styles.card} onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>
+    <View style={styles.card} onLayout={({ nativeEvent }) => setSize(nativeEvent.layout)}>
       <View style={styles.picture}>
         <CardPicture card={card} isTight={isTight} />
         <LabelStrip kind={card.kind} style={styles.label} />
@@ -105,7 +113,7 @@ export function SwipeCard({ card }: { card: DeckCard }) {
             <>
               <View style={styles.owner}>
                 <Avatar person={card.project.owner} size={22} />
-                <AppText variant="small" tone="quiet">
+                <AppText variant="small" tone="quiet" numberOfLines={1} style={styles.shrink}>
                   {card.project.owner.name}
                 </AppText>
               </View>
@@ -142,7 +150,12 @@ export function SwipeCard({ card }: { card: DeckCard }) {
             </AppText>
           ) : null}
         </View>
-        <ShadowBoard slots={visible} toolSize={46} style={styles.tools} />
+        <View style={styles.tools}>
+          <PegHoles />
+          {visible.map(({ key, ...slot }) => (
+            <ToolSlot key={key} {...slot} toolSize={46} style={{ width: `${100 / perRow}%` }} />
+          ))}
+        </View>
       </ScrollView>
 
       <Tape style={styles.tape} />
@@ -158,10 +171,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.panel,
     boxShadow: '0 5px 10px rgba(0, 0, 0, 0.35)',
   },
-  /** Takes whatever the details leave, which is about half on most phones. */
+  /** Takes whatever the details leave, which is about half on most phones and a strip on short ones. */
   picture: {
     flex: 1,
-    minHeight: '30%',
+    minHeight: 76,
     borderTopLeftRadius: radius.card,
     borderTopRightRadius: radius.card,
     backgroundColor: colors.line,
@@ -190,9 +203,15 @@ const styles = StyleSheet.create({
   detailsContent: { gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.xs },
-  owner: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  owner: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
+  shrink: { flexShrink: 1 },
   note: { marginVertical: 2, paddingVertical: space.sm },
   reasonRow: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
-  tools: { marginHorizontal: -space.xs },
+  tools: {
+    flexDirection: 'row',
+    overflow: 'hidden',
+    marginHorizontal: BOARD_MARGIN - space.lg,
+    backgroundColor: colors.panel,
+  },
   tape: { position: 'absolute', top: -14, alignSelf: 'center', transform: [{ rotate: '-2deg' }] },
 });

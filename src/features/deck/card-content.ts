@@ -32,6 +32,26 @@ export function cardSlots(card: DeckCard): BoardSlot[] {
     .sort(litFirst);
 }
 
+/** Close to the widest a letter gets in small bold text, on both phones. */
+const LETTER_WIDTH = 7.8;
+
+/**
+ * How many tools fit side by side without cutting a word in their names in half: four when the
+ * names are short, otherwise three. Two at the least, however large the text is.
+ */
+export function toolsThatFit(slots: BoardSlot[], width: number, textScale: number): number {
+  const fits = (count: number) =>
+    slots.slice(0, count).every(({ skill }) => {
+      const longestWord = Math.max(
+        ...skillLabel(skill)
+          .split(' ')
+          .map((word) => word.length),
+      );
+      return longestWord * LETTER_WIDTH * textScale <= width / count;
+    });
+  return fits(4) ? 4 : fits(3) ? 3 : 2;
+}
+
 /** The whole card in one go, for screen readers. */
 export function describeCard(card: DeckCard): string {
   const reasons = cardReasons(card);

@@ -81,7 +81,7 @@ export function BenchMessage({
       {board && board.slots.length > 0 ? (
         <View style={styles.boardArea}>
           <AppText variant="strong">{board.title}</AppText>
-          <ShadowBoard slots={board.slots} toolSize={46} style={styles.board} />
+          <ShadowBoard slots={board.slots} columns={3} toolSize={52} style={styles.board} />
         </View>
       ) : null}
       <View style={styles.actions}>
