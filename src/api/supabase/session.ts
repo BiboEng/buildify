@@ -3,8 +3,9 @@ import { isAuthRetryableFetchError, type Session as AuthSession } from '@supabas
 import type { AuthApi, Unsubscribe } from '@/api/contract';
 import { ApiError } from '@/domain/errors';
 import type { Session } from '@/domain/types';
+import type { PasswordReset } from '@/domain/validation';
 
-import { authError } from './errors';
+import { authError, knownAuthCode } from './errors';
 import { SESSION_KEY, type Client, type Platform } from './platform';
 
 type Listener = (session: Session | null) => void;
@@ -23,12 +24,18 @@ export class Sessions {
   private readonly listeners = new Set<Listener>();
   /** Who the listeners last heard about. Undefined until Auth has looked for a saved session. */
   private reported: string | null | undefined;
+  /**
+   * Whose code was accepted while their new password is not saved yet. Auth already counts them as
+   * logged in, but the app must not move on before the password is changed.
+   */
+  private resetting: string | null = null;
 
   constructor(
     private readonly client: Client,
     private readonly platform: Platform,
   ) {
     client.auth.onAuthStateChange((event, session) => {
+      if (this.resetting !== null) return;
       const userId = session?.user.id ?? null;
       const isStart = event === 'INITIAL_SESSION' || this.reported === undefined;
       // Auth also has an event for every renewed token, and for every time a tab gets the focus.
@@ -60,7 +67,10 @@ export class Sessions {
    * Read straight from the phone, so the app opens at once, even when the session has to be renewed
    * first and there is no connection. If it turns out to be over, `onChange` says so.
    */
-  current(): Session | null {
+  async current(): Promise<Session | null> {
+    const returned = this.platform.takeReturn();
+    // Without a session at the end of this, they simply see the log-in screen again.
+    if (returned) await this.finishLogIn(returned).catch(() => {});
     const saved = this.platform.storage.getItem(SESSION_KEY);
     return saved ? toSession(JSON.parse(saved) as AuthSession) : null;
   }
@@ -82,6 +92,7 @@ export class Sessions {
     password,
     isAdult,
   }: Parameters<AuthApi['signUp']>[0]): ReturnType<AuthApi['signUp']> {
+    this.resetting = null;
     const { data, error } = await this.client.auth.signUp({
       email,
       password,
@@ -96,8 +107,72 @@ export class Sessions {
   }
 
   async logIn({ email, password }: Parameters<AuthApi['logIn']>[0]): Promise<void> {
+    this.resetting = null;
     const { error } = await this.client.auth.signInWithPassword({ email, password });
     if (error) throw authError(error);
+  }
+
+  async logInWithGoogle(): ReturnType<AuthApi['logInWithGoogle']> {
+    if (!this.platform.connection.isOnline()) throw new ApiError('offline');
+    this.resetting = null;
+    const { data, error } = await this.client.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: this.platform.returnUrl,
+        skipBrowserRedirect: true,
+        // Otherwise Google silently takes the last account, also right after logging out.
+        queryParams: { prompt: 'select_account' },
+      },
+    });
+    if (error) throw authError(error);
+    const returned = await this.platform.openLogInPage(data.url);
+    return returned ? this.finishLogIn(returned) : 'cancelled';
+  }
+
+  private async finishLogIn(returned: string): Promise<'signed_in' | 'cancelled'> {
+    const answer = new URL(returned).searchParams;
+    const code = answer.get('code');
+    if (!code) {
+      const reason = answer.get('error_code');
+      const known = knownAuthCode(reason);
+      if (known) throw new ApiError(known);
+      // They pressed "Cancel" on the page itself.
+      if (answer.get('error') === 'access_denied' && reason !== 'signup_disabled') {
+        return 'cancelled';
+      }
+      throw new ApiError('unknown', { cause: answer.get('error_description') });
+    }
+    const { error } = await this.client.auth.exchangeCodeForSession(code);
+    if (error) throw authError(error);
+    return 'signed_in';
+  }
+
+  async requestPasswordReset(email: string): Promise<void> {
+    this.resetting = null;
+    const { error } = await this.client.auth.resetPasswordForEmail(email);
+    if (error) throw authError(error);
+  }
+
+  async resetPassword({ email, code, password }: PasswordReset): Promise<void> {
+    // A code works once. If only the password was refused, the next try goes on from there.
+    if (this.resetting !== email) {
+      this.resetting = email;
+      const { error } = await this.client.auth.verifyOtp({ email, token: code, type: 'recovery' });
+      if (error) {
+        this.resetting = null;
+        throw authError(error);
+      }
+    }
+    const { data, error } = await this.client.auth.updateUser({ password });
+    // Choosing the password they already had is fine: they know it now.
+    if (error && error.code !== 'same_password') throw authError(error);
+
+    // Whoever else knew the old password is logged out. Not worth failing for: it is changed.
+    await this.client.auth.signOut({ scope: 'others' }).catch(() => {});
+    const user = data.user ?? (await this.client.auth.getSession()).data.session?.user;
+    this.resetting = null;
+    if (!user) throw new ApiError('signed_out');
+    this.tell(toSession({ user }));
   }
 
   /**

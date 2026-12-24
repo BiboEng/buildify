@@ -100,3 +100,11 @@ export const motion = {
   /** The whole match moment, from the screen going dark to the LED coming on. */
   match: 1500,
 } as const;
+
+/** The colours of Google's own logo, which has to look the way Google draws it. */
+export const googleColors = {
+  red: '#EA4335',
+  blue: '#4285F4',
+  yellow: '#FBBC05',
+  green: '#34A853',
+} as const;

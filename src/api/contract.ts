@@ -21,7 +21,7 @@ import type {
   SwipeResult,
   SwipeTarget,
 } from '@/domain/types';
-import type { Credentials } from '@/domain/validation';
+import type { Credentials, PasswordReset } from '@/domain/validation';
 
 /**
  * Everything the app can ask of a backend. `demo` and `supabase` both implement it, and screens
@@ -43,6 +43,8 @@ export interface Api {
   readonly connection: ConnectionApi;
   /** A ready-made account with a team, matches and chats. Only the demo has one. */
   readonly demoAccount: Credentials | null;
+  /** Stands in for the code in the email. Only the demo has one, because it sends no email. */
+  readonly demoResetCode: string | null;
 }
 
 export type Unsubscribe = () => void;
@@ -59,6 +61,17 @@ export interface AuthApi {
   signUp(input: Credentials & { isAdult: true }): Promise<'signed_in' | 'confirm_email'>;
   /** Fails with `wrong_password` or `email_not_confirmed`. */
   logIn(input: Credentials): Promise<void>;
+  /** Off until Google is set up for the backend, because its button would lead nowhere. */
+  readonly hasGoogle: boolean;
+  /**
+   * Opens Google, and creates an account the first time. In a browser this leaves the page, and
+   * `getSession` finishes it on the way back.
+   */
+  logInWithGoogle(): Promise<'signed_in' | 'cancelled'>;
+  /** Emails a code. Also resolves for an unknown address, so nobody learns who has an account. */
+  requestPasswordReset(email: string): Promise<void>;
+  /** Sets the new password and logs in. Fails with `wrong_code` or `weak_password`. */
+  resetPassword(input: PasswordReset): Promise<void>;
   logOut(): Promise<void>;
   /** Deletes the account, profile, photos, projects, matches and messages for good. */
   deleteAccount(): Promise<void>;

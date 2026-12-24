@@ -39,6 +39,7 @@ import {
   checkProject,
   LIMITS,
   type Credentials,
+  type PasswordReset,
 } from '@/domain/validation';
 
 import type {
@@ -53,6 +54,7 @@ import type {
 } from './store';
 
 export const MESSAGES_PER_PAGE = 30;
+export const DEMO_RESET_CODE = '123456';
 const CARDS_PER_DECK = 30;
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -176,12 +178,13 @@ export class DemoBackend {
   }
 
   private toProfile(row: ProfileRow): Profile {
-    const { onboardingStep: _step, createdAt: _createdAt, ...profile } = row;
+    const { onboardingStep: _step, hasConfirmedAge: _age, createdAt: _createdAt, ...profile } = row;
     return structuredClone(profile);
   }
 
   private toMyProfile(row: ProfileRow): MyProfile {
-    return { ...this.toProfile(row), onboardingStep: row.onboardingStep };
+    const { onboardingStep, hasConfirmedAge } = row;
+    return { ...this.toProfile(row), onboardingStep, hasConfirmedAge };
   }
 
   private toProjectSummary(row: ProjectRow): ProjectSummary {
@@ -226,7 +229,10 @@ export class DemoBackend {
 
   // Account --------------------------------------------------------------------
 
-  signUp({ email, password }: Credentials, { isSample = false } = {}): UserRow {
+  signUp(
+    { email, password }: Credentials,
+    { isSample = false, hasConfirmedAge = true } = {},
+  ): UserRow {
     if (this.store.users.some((user) => user.email === email)) throw new ApiError('email_taken');
     const user: UserRow = { id: this.newId(), email, password, isSample };
     this.store.users.push(user);
@@ -244,6 +250,7 @@ export class DemoBackend {
       portfolioUrls: [],
       intent: 'looking',
       onboardingStep: ONBOARDING_STEPS[0],
+      hasConfirmedAge,
       createdAt: this.timestamp(),
     });
     return user;
@@ -252,6 +259,20 @@ export class DemoBackend {
   logIn({ email, password }: Credentials): UserRow {
     const user = this.store.users.find((row) => row.email === email && row.password === password);
     if (!user) throw new ApiError('wrong_password');
+    return user;
+  }
+
+  /** Every phone has the same made-up Google account in the demo. It has no password. */
+  logInWithGoogle(): UserRow {
+    const email = 'alex@gmail.example';
+    const user = this.store.users.find((row) => row.email === email);
+    return user ?? this.signUp({ email, password: '' }, { hasConfirmedAge: false });
+  }
+
+  resetPassword({ email, code, password }: PasswordReset): UserRow {
+    const user = this.store.users.find((row) => row.email === email && !row.isSample);
+    if (!user || code !== DEMO_RESET_CODE) throw new ApiError('wrong_code');
+    user.password = password;
     return user;
   }
 
@@ -325,7 +346,8 @@ export class DemoBackend {
     const checked = checkProfile(changes);
     if (!checked.ok) throw new ApiError('invalid');
 
-    const { photo, ...fields } = checked.value;
+    const { photo, isAdult, ...fields } = checked.value;
+    if (isAdult) row.hasConfirmedAge = true;
     Object.assign(row, fields);
     if (photo !== undefined) row.photoUrl = photo?.uri ?? null;
     if (row.onboardingStep === null) this.onActivity({ type: 'ready', personId: me });
@@ -336,6 +358,7 @@ export class DemoBackend {
     const row = this.profileRow(me);
     // Going back to change an earlier step never loses the progress already made.
     const isCurrent = row.onboardingStep === step;
+    if (!row.hasConfirmedAge && !changes.isAdult) throw new ApiError('invalid');
     const next = isCurrent
       ? (ONBOARDING_STEPS[ONBOARDING_STEPS.indexOf(step) + 1] ?? null)
       : row.onboardingStep;

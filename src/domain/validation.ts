@@ -154,6 +154,8 @@ export interface Credentials {
   password: string;
 }
 
+const ADULTS_ONLY = 'You need to be 18 or older to use Buildify.';
+
 export function checkEmail(input: string): string | undefined {
   const email = input.trim();
   if (!email) return 'Enter your email address.';
@@ -173,23 +175,44 @@ export function checkLogIn(input: Credentials): Checked<Credentials, 'email' | '
   );
 }
 
+function checkNewPassword(password: string): string | undefined {
+  if (password.length < LIMITS.minPassword) {
+    return `Use at least ${LIMITS.minPassword} characters.`;
+  }
+  return password.length > LIMITS.maxPassword
+    ? `Use ${LIMITS.maxPassword} characters or fewer.`
+    : undefined;
+}
+
+export interface PasswordReset extends Credentials {
+  /** From the email. */
+  code: string;
+}
+
+/** The email was checked when the code was asked for. Codes are often pasted with spaces. */
+export function checkPasswordReset(
+  input: PasswordReset,
+): Checked<PasswordReset, 'code' | 'password'> {
+  const code = input.code.replace(/\s/g, '');
+  return finish(
+    { email: input.email.trim().toLowerCase(), code, password: input.password },
+    {
+      code: /^\d{6,10}$/.test(code) ? undefined : 'Enter the numbers from the email.',
+      password: checkNewPassword(input.password),
+    },
+  );
+}
+
 export function checkSignUp(
   input: Credentials & { isAdult: boolean },
 ): Checked<Credentials & { isAdult: true }, 'email' | 'password' | 'isAdult'> {
   const { password } = input;
-  let passwordError: string | undefined;
-  if (password.length < LIMITS.minPassword) {
-    passwordError = `Use at least ${LIMITS.minPassword} characters.`;
-  } else if (password.length > LIMITS.maxPassword) {
-    passwordError = `Use ${LIMITS.maxPassword} characters or fewer.`;
-  }
-
   return finish(
     { email: input.email.trim().toLowerCase(), password, isAdult: true as const },
     {
       email: checkEmail(input.email),
-      password: passwordError,
-      isAdult: input.isAdult ? undefined : 'You need to be 18 or older to use Buildify.',
+      password: checkNewPassword(password),
+      isAdult: input.isAdult ? undefined : ADULTS_ONLY,
     },
   );
 }
@@ -206,7 +229,8 @@ export type ProfileField =
   | 'hoursPerWeek'
   | 'githubUrl'
   | 'portfolioUrls'
-  | 'intent';
+  | 'intent'
+  | 'isAdult';
 
 const INTENTS: readonly Intent[] = ['has_project', 'looking', 'both'];
 
@@ -267,6 +291,7 @@ export function checkProfile(input: ProfileChanges): Checked<ProfileChanges, Pro
   if (input.intent !== undefined && !INTENTS.includes(input.intent)) {
     errors.intent = 'Choose at least one.';
   }
+  if (input.isAdult !== undefined && !input.isAdult) errors.isAdult = ADULTS_ONLY;
 
   return finish(value, errors);
 }

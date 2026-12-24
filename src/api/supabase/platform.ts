@@ -22,4 +22,12 @@ export interface Platform {
   /** Reads a picture that was just picked. */
   readFile(uri: string): Promise<ArrayBuffer>;
   newId(): string;
+  /** Whether this backend is set up for logging in with Google. */
+  readonly hasGoogle: boolean;
+  /** Where Google sends people back to. Supabase has to know this address too. */
+  readonly returnUrl: string;
+  /** Shows a page to log in on. Resolves to the address it ended at, or null when it was closed. */
+  openLogInPage(url: string): Promise<string | null>;
+  /** The address the app was opened with, if that finishes a log-in. Only browsers have one. */
+  takeReturn(): string | null;
 }

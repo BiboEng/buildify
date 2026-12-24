@@ -38,6 +38,8 @@ export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 export interface MyProfile extends Profile {
   /** The step to resume at, or null once onboarding is finished. */
   onboardingStep: OnboardingStep | null;
+  /** People who sign up with an email say so there. Everyone else is asked during onboarding. */
+  hasConfirmedAge: boolean;
 }
 
 /** A picture chosen on this device that still has to be uploaded. */
@@ -60,6 +62,8 @@ export interface ProfileChanges {
   githubUrl?: string | null;
   portfolioUrls?: string[];
   intent?: Intent;
+  /** Confirms being 18 or older. Cannot be taken back. */
+  isAdult?: boolean;
 }
 
 // Projects -------------------------------------------------------------------

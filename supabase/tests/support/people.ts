@@ -96,6 +96,12 @@ export class TestPhone implements Platform {
   newId(): string {
     return randomUUID();
   }
+
+  readonly hasGoogle = true;
+  readonly returnUrl = 'buildify://auth-callback';
+  /** Stands in for the person on the page of Google. */
+  openLogInPage = jest.fn(async (_url: string): Promise<string | null> => null);
+  takeReturn = (): string | null => null;
 }
 
 const clients: Client[] = [];
@@ -105,7 +111,7 @@ const timers = jest.spyOn(globalThis, 'setTimeout');
 /** Starts the app. On a phone it was on before, it finds the session it saved there. */
 export function openApp(phone = new TestPhone()): Pick<Person, 'api' | 'client' | 'phone'> {
   const client = createClient<Database>(settings.url, settings.publishableKey, {
-    auth: { storage: phone.storage, storageKey: SESSION_KEY },
+    auth: { storage: phone.storage, storageKey: SESSION_KEY, flowType: 'pkce' },
     global: { fetch: createFetch(phone.connection, phone.send) },
     realtime: { transport: phone.transport },
   });
@@ -160,6 +166,21 @@ export async function cleanUp(): Promise<void> {
   await database.end();
   // Disconnecting leaves a ten second timer behind, and Jest would sit and wait for it.
   timers.mock.results.forEach(({ value }) => (value as NodeJS.Timeout).unref());
+}
+
+/** The last email someone got, as HTML. Local Supabase keeps them all and sends none. */
+export async function emailTo(email: string): Promise<string> {
+  for (let tries = 0; tries < 50; tries++) {
+    const query = encodeURIComponent(`to:"${email}"`);
+    const found = await fetch(`${settings.mailUrl}/api/v1/search?query=${query}`);
+    const { messages } = (await found.json()) as { messages: { ID: string }[] };
+    if (messages[0]) {
+      const message = await fetch(`${settings.mailUrl}/api/v1/message/${messages[0].ID}`);
+      return ((await message.json()) as { HTML: string }).HTML;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error('No email arrived.');
 }
 
 export const arm: ProjectInput = {

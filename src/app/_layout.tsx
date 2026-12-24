@@ -81,6 +81,7 @@ function Screens() {
   const isReady = isSignedIn && me.data?.onboardingStep === null;
   return (
     <Stack screenOptions={stackOptions}>
+      <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack.Protected>

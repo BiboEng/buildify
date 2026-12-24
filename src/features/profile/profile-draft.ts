@@ -29,12 +29,14 @@ export interface ProfileDraft {
   githubUrl: string;
   /** One entry per box, so there can be empty ones. */
   portfolioUrls: string[];
+  /** Undefined for everyone who confirmed their age already, and then nobody asks. */
+  isAdult: boolean | undefined;
 }
 
 export type DraftField = keyof ProfileChanges;
 
 export const STEP_FIELDS: Record<OnboardingStep, readonly DraftField[]> = {
-  about: ['name', 'photo', 'bio', 'city', 'school'],
+  about: ['name', 'photo', 'bio', 'city', 'school', 'isAdult'],
   skills: ['skills'],
   interests: ['hoursPerWeek', 'interests'],
   intent: ['intent', 'githubUrl', 'portfolioUrls'],
@@ -58,6 +60,7 @@ export function draftFrom(me: MyProfile): ProfileDraft {
     isLooking: hasChosen && me.intent !== 'has_project',
     githubUrl: me.githubUrl ?? '',
     portfolioUrls: me.portfolioUrls,
+    isAdult: me.hasConfirmedAge ? undefined : false,
   };
 }
 
@@ -101,6 +104,7 @@ const FIELD_NAMES: Record<ProfileField, string> = {
   bio: 'bio',
   city: 'city',
   school: 'school',
+  isAdult: 'your age',
   intent: 'what you are here for',
   hoursPerWeek: 'time for a project',
   skills: 'skills',

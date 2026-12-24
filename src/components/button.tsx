@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -62,6 +63,8 @@ interface ButtonProps {
   onPress: () => void;
   variant?: ButtonVariant;
   icon?: IconName;
+  /** In place of an icon, for the logo of another company. */
+  logo?: ReactNode;
   /** Keeps the label, shows that it is working and ignores more taps. */
   loading?: boolean;
   disabled?: boolean;
@@ -76,6 +79,7 @@ export function Button({
   onPress,
   variant = 'primary',
   icon,
+  logo,
   loading = false,
   disabled = false,
   accessibilityLabel = label,
@@ -103,6 +107,7 @@ export function Button({
       ]}
     >
       {loading ? <ActivityIndicator size="small" color={iconColor} /> : null}
+      {loading ? null : logo}
       {icon && !loading ? <Icon name={icon} size={20} color={iconColor} /> : null}
       <AppText variant="strong" tone={look.tone} style={styles.label}>
         {label}

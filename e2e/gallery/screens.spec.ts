@@ -79,6 +79,16 @@ const PLANS: ScreenPlan[] = [
   { name: 'welcome', path: '/', account: 'nobody' },
   { name: 'sign-up', path: '/sign-up', account: 'nobody' },
   { name: 'log-in', path: '/log-in', account: 'nobody' },
+  { name: 'forgot-password', path: '/forgot-password', account: 'nobody' },
+  {
+    name: 'forgot-password-code',
+    path: '/forgot-password?email=robin@example.com',
+    account: 'nobody',
+    then: async (page) => {
+      await page.getByRole('button', { name: 'Send the code' }).click();
+      await page.waitForTimeout(400);
+    },
+  },
   { name: 'deck-looking', path: '/', account: 'robin', loads: ['deck.cards'], canBeEmpty: true },
   { name: 'matches', path: '/matches', account: 'robin', loads: ['chats.list'], canBeEmpty: true },
   {

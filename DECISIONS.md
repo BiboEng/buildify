@@ -15,3 +15,6 @@ One line for each thing the brief left open, newest last.
 - When one of two teammates blocks the other, the one who does not own the project leaves the team. If neither owns it, both stay and stop seeing each other's messages and names.
 - Sample people in the demo use CC0 photos, credited in `assets/demo/CREDITS.md`.
 - The app icon, bundle id (`com.buildify.app`) and name are placeholders to check before a store release.
+- A forgotten password is replaced with a code from an email and not with a link, because a link has to open the app and Expo Go cannot be opened that way reliably. Changing it logs out every other phone.
+- Google accounts start without the age confirmation, and the first onboarding step asks for it. The database lets nobody past that step without it.
+- Google opens in a browser on top of the app, through Supabase. Google's own library is smoother but is not in Expo Go.

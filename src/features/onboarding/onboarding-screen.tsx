@@ -3,7 +3,7 @@ import { BackHandler, StyleSheet, View, type ScrollViewInstance } from 'react-na
 
 import { AppText } from '@/components/app-text';
 import { Button, IconButton } from '@/components/button';
-import { Field, FieldError } from '@/components/fields';
+import { CheckRow, Field, FieldError } from '@/components/fields';
 import { FormScroll } from '@/components/form-scroll';
 import { Screen } from '@/components/screen';
 import { useConfirm, useNotice } from '@/components/sheet';
@@ -81,9 +81,9 @@ function Steps({ me }: { me: MyProfile }) {
 
   const showProblem = (field: ProfileField | undefined) => {
     form.current?.focus(field);
-    // The boxes to tick are at the top and the links at the end. Neither can be focused.
+    // What cannot be focused is either at the top or at the end.
     if (field === 'intent') scroll.current?.scrollTo({ y: 0 });
-    if (field === 'portfolioUrls') scroll.current?.scrollToEnd();
+    if (field === 'portfolioUrls' || field === 'isAdult') scroll.current?.scrollToEnd();
   };
 
   const save = () => {
@@ -151,6 +151,17 @@ function Steps({ me }: { me: MyProfile }) {
         {step === 'about' ? (
           <View style={styles.padded}>
             <AboutFields ref={form} {...fields} savedPhotoUrl={me.photoUrl} />
+            {me.hasConfirmedAge ? null : (
+              <View>
+                <CheckRow
+                  label="I am 18 or older"
+                  checked={draft.isAdult ?? false}
+                  onChange={(isAdult) => change({ isAdult })}
+                  testID="is-adult"
+                />
+                <FieldError message={errors.isAdult} />
+              </View>
+            )}
           </View>
         ) : null}
         {step === 'skills' ? (

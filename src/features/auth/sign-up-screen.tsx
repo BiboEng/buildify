@@ -11,6 +11,8 @@ import { checkSignUp, LIMITS } from '@/domain/validation';
 import { useSignUp } from '@/queries/auth';
 import { space } from '@/theme';
 
+import { GoogleButton } from './google-button';
+
 export function SignUpScreen() {
   const router = useRouter();
   const signUp = useSignUp();
@@ -97,6 +99,7 @@ export function SignUpScreen() {
       <View style={styles.group}>
         <InlineError error={signUp.error} />
         <Button label="Create account" loading={signUp.isPending} onPress={submit} />
+        <GoogleButton />
         <Button
           label="I already have an account"
           variant="plain"

@@ -2,7 +2,7 @@ import type { Api, LiveEvent } from '@/api/contract';
 import { ApiError, type ErrorCode } from '@/domain/errors';
 import type { Session } from '@/domain/types';
 
-import { DemoBackend } from './backend';
+import { DEMO_RESET_CODE, DemoBackend } from './backend';
 import { SampleCrew } from './sample-crew';
 import { addSampleData, DEMO_LOGIN } from './sample-data';
 import { emptyStore } from './store';
@@ -88,6 +88,7 @@ export function createDemoApi({
   return {
     mode: 'demo',
     demoAccount: withSampleData ? DEMO_LOGIN : null,
+    demoResetCode: DEMO_RESET_CODE,
 
     auth: {
       getSession: async () => session,
@@ -104,6 +105,19 @@ export function createDemoApi({
       logIn: (input) =>
         call('auth.logIn', () => {
           const user = backend.logIn(input);
+          setSession({ userId: user.id, email: user.email });
+        }),
+      hasGoogle: true,
+      logInWithGoogle: () =>
+        call('auth.logInWithGoogle', () => {
+          const user = backend.logInWithGoogle();
+          setSession({ userId: user.id, email: user.email });
+          return 'signed_in';
+        }),
+      requestPasswordReset: () => call('auth.requestPasswordReset', () => undefined),
+      resetPassword: (input) =>
+        call('auth.resetPassword', () => {
+          const user = backend.resetPassword(input);
           setSession({ userId: user.id, email: user.email });
         }),
       logOut: () => call('auth.logOut', () => setSession(null)),

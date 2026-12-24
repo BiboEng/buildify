@@ -3,6 +3,8 @@ import 'expo-sqlite/localStorage/install';
 import NetInfo from '@react-native-community/netinfo';
 import { createClient } from '@supabase/supabase-js';
 import { randomUUID } from 'expo-crypto';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { AppState, Platform as Device } from 'react-native';
 
 import type { Api, ConnectionApi } from '@/api/contract';
@@ -41,6 +43,38 @@ function createConnection(): ConnectionApi {
   };
 }
 
+const RETURN_PATH = 'auth-callback';
+
+/** Phones show the page in a browser on top of the app. A browser goes there and comes back. */
+function createLogInPages(): Pick<Platform, 'returnUrl' | 'openLogInPage' | 'takeReturn'> {
+  if (Device.OS !== 'web') {
+    const returnUrl = Linking.createURL(RETURN_PATH);
+    return {
+      returnUrl,
+      openLogInPage: async (url) => {
+        const result = await WebBrowser.openAuthSessionAsync(url, returnUrl);
+        return result.type === 'success' ? result.url : null;
+      },
+      takeReturn: () => null,
+    };
+  }
+  let returned = window.location.pathname === `/${RETURN_PATH}` ? window.location.href : null;
+  // A code only works once, so it must not be there any more when the page is loaded again.
+  if (returned) window.history.replaceState(null, '', '/');
+  return {
+    returnUrl: `${window.location.origin}/${RETURN_PATH}`,
+    openLogInPage: (url) => {
+      window.location.assign(url);
+      return new Promise(() => {});
+    },
+    takeReturn: () => {
+      const url = returned;
+      returned = null;
+      return url;
+    },
+  };
+}
+
 function createPlatform(): Platform {
   return {
     storage: localStorage,
@@ -56,6 +90,8 @@ function createPlatform(): Platform {
     },
     readFile: async (uri) => (await fetch(uri)).arrayBuffer(),
     newId: randomUUID,
+    hasGoogle: process.env.EXPO_PUBLIC_GOOGLE_LOG_IN === 'true',
+    ...createLogInPages(),
   };
 }
 
@@ -74,6 +110,8 @@ export function createSupabaseApi(): Api {
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
+      // What comes back from Google is a code that only this phone can turn into a session.
+      flowType: 'pkce',
     },
     global: { fetch: createFetch(platform.connection) },
   });

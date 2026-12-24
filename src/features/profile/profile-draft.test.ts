@@ -23,6 +23,7 @@ const me: MyProfile = {
   portfolioUrls: ['https://example.com'],
   intent: 'both',
   onboardingStep: null,
+  hasConfirmedAge: true,
 };
 
 describe('draftFrom', () => {

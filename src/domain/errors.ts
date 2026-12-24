@@ -12,6 +12,10 @@ const COPY = {
     title: "That email and password don't match",
     detail: 'Check both and try again.',
   },
+  wrong_code: {
+    title: "That code doesn't work",
+    detail: 'Check it for typos, or ask for a new one. A code works once, for a limited time.',
+  },
   email_taken: {
     title: 'This email already has an account',
     detail: 'Log in instead, or sign up with another email.',

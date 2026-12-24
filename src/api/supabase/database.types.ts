@@ -286,7 +286,7 @@ export type Database = {
       };
       profiles: {
         Row: {
-          adult_confirmed_at: string;
+          adult_confirmed_at: string | null;
           bio: string;
           city: string;
           city_key: string | null;
@@ -306,7 +306,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
-          adult_confirmed_at: string;
+          adult_confirmed_at?: string | null;
           bio?: string;
           city?: string;
           city_key?: never;
@@ -325,7 +325,7 @@ export type Database = {
           skills?: string[];
         };
         Update: {
-          adult_confirmed_at?: string;
+          adult_confirmed_at?: string | null;
           bio?: string;
           city?: string;
           city_key?: never;

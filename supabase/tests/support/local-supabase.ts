@@ -3,7 +3,12 @@ import { execFileSync } from 'node:child_process';
 import { Pool } from 'pg';
 
 /** The addresses and keys of the local stack, asked for at run time so that no key is ever saved. */
-function readSettings(): { url: string; publishableKey: string; databaseUrl: string } {
+function readSettings(): {
+  url: string;
+  publishableKey: string;
+  databaseUrl: string;
+  mailUrl: string;
+} {
   const output = execFileSync(
     process.execPath,
     ['scripts/supabase.mjs', 'status', '--env', '--output-format', 'text'],
@@ -18,6 +23,7 @@ function readSettings(): { url: string; publishableKey: string; databaseUrl: str
     url: read('API_URL'),
     publishableKey: read('PUBLISHABLE_KEY'),
     databaseUrl: read('DB_URL'),
+    mailUrl: read('MAILPIT_URL'),
   };
 }
 

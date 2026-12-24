@@ -11,6 +11,8 @@ import { checkLogIn, type Credentials } from '@/domain/validation';
 import { demoAccount, useLogIn } from '@/queries/auth';
 import { colors, space } from '@/theme';
 
+import { GoogleButton } from './google-button';
+
 export function LogInScreen() {
   const router = useRouter();
   const logIn = useLogIn();
@@ -64,6 +66,12 @@ export function LogInScreen() {
           returnKeyType="go"
           onSubmitEditing={submit}
         />
+        <Button
+          label="Forgot your password?"
+          variant="plain"
+          onPress={() => router.push({ pathname: '/forgot-password', params: { email } })}
+          style={styles.forgot}
+        />
         <View style={styles.actions}>
           <InlineError error={logIn.error} />
           <Button
@@ -72,6 +80,7 @@ export function LogInScreen() {
             disabled={isDemoLogIn}
             onPress={submit}
           />
+          <GoogleButton />
           <Button
             label="Create an account"
             variant="plain"
@@ -120,6 +129,7 @@ function DemoAccount({ account, isLoading, isDisabled, onUse }: DemoAccountProps
 
 const styles = StyleSheet.create({
   form: { gap: space.xl, padding: space.lg },
+  forgot: { alignSelf: 'flex-start', marginLeft: -space.lg, marginVertical: -space.md },
   actions: { gap: space.sm },
   demo: {
     gap: space.md,

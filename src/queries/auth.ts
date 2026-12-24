@@ -1,10 +1,27 @@
 import { useMutation } from '@tanstack/react-query';
 
 import { api } from '@/api';
-import type { Credentials } from '@/domain/validation';
+import type { Credentials, PasswordReset } from '@/domain/validation';
 
 /** The ready-made account, or null when the app talks to a real backend. */
 export const demoAccount = api.demoAccount;
+
+/** Works for every address in the demo, which cannot send an email. */
+export const demoResetCode = api.demoResetCode;
+
+export const hasGoogle = api.auth.hasGoogle;
+
+export function useLogInWithGoogle() {
+  return useMutation({ mutationFn: () => api.auth.logInWithGoogle() });
+}
+
+export function useRequestPasswordReset() {
+  return useMutation({ mutationFn: (email: string) => api.auth.requestPasswordReset(email) });
+}
+
+export function useResetPassword() {
+  return useMutation({ mutationFn: (input: PasswordReset) => api.auth.resetPassword(input) });
+}
 
 /** Once someone is logged in, the root layout moves them on by itself. */
 export function useLogIn() {

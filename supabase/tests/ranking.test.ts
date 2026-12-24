@@ -93,6 +93,7 @@ function randomWorld(me: Person, seed: number): Store {
       portfolioUrls: [],
       intent,
       onboardingStep: null,
+      hasConfirmedAge: true,
       createdAt: earlier(),
     });
 
@@ -239,6 +240,7 @@ describe('the deck', () => {
         portfolioUrls: [],
         intent: 'looking',
         onboardingStep: null,
+        hasConfirmedAge: true,
         createdAt: new Date(Date.now() - i * 60_000).toISOString(),
       });
     }

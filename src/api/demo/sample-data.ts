@@ -452,6 +452,7 @@ export function addSampleData(
       ...person,
       photoUrl: images[person.id] ?? null,
       onboardingStep: null,
+      hasConfirmedAge: true,
       createdAt: ago(30 * DAY + index * HOUR),
     });
   });

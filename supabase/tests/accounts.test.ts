@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { SESSION_KEY } from '@/api/supabase/platform';
 import type { Session } from '@/domain/types';
+import { ApiError } from '@/domain/errors';
 import { LIMITS } from '@/domain/validation';
 
 import { sql } from './support/local-supabase';
@@ -9,6 +10,7 @@ import {
   addToTeam,
   arm,
   cleanUp,
+  emailTo,
   expectError,
   join,
   like,
@@ -42,6 +44,7 @@ describe('signing up', () => {
       portfolioUrls: [],
       intent: 'looking',
       onboardingStep: 'about',
+      hasConfirmedAge: true,
     });
     const [saved] = await sql(
       'select adult_confirmed_at is not null as confirmed from profiles where id = $1',
@@ -115,6 +118,130 @@ describe('logging in and out', () => {
     await ana.api.auth.logOut();
     expect(await ana.api.auth.getSession()).toBeNull();
     expect((await tablet.api.profiles.me()).name).toBe('ana');
+  });
+});
+
+describe('a forgotten password', () => {
+  it('is replaced with a code from an email, which logs other phones out', async () => {
+    const ana = await signUp('ana');
+    const other = await onAnotherPhone(ana);
+    const { api } = openApp();
+    const heard: (Session | null)[] = [];
+    api.auth.onChange((session) => heard.push(session));
+
+    await api.auth.requestPasswordReset(ana.email);
+    const code = /\b\d{6}\b/.exec(await emailTo(ana.email))![0];
+    const wrong = code === '111111' ? '222222' : '111111';
+    const input = { email: ana.email, password: 'a-new-password' };
+    await expectError(api.auth.resetPassword({ ...input, code: wrong }), 'wrong_code');
+
+    // The code only works once, but a password that is refused does not use it up.
+    await expectError(
+      api.auth.resetPassword({ ...input, code, password: 'short' }),
+      'weak_password',
+    );
+    expect(heard).toEqual([]);
+    await api.auth.resetPassword({ ...input, code });
+    expect(heard).toEqual([{ userId: ana.id, email: ana.email }]);
+    expect(await api.profiles.me()).toMatchObject({ id: ana.id });
+
+    await expectError(
+      other.client.auth.refreshSession().then(({ error }) => {
+        if (error) throw new ApiError('signed_out');
+      }),
+      'signed_out',
+    );
+    const third = openApp().api.auth;
+    await expectError(third.logIn({ email: ana.email, password: PASSWORD }), 'wrong_password');
+    await third.logIn(input);
+    await expectError(openApp().api.auth.resetPassword({ ...input, code }), 'wrong_code');
+  });
+
+  it('says nothing about who has an account', async () => {
+    const { api } = openApp();
+    const email = `${randomUUID()}@example.com`;
+    await api.auth.requestPasswordReset(email);
+    await expectError(
+      api.auth.resetPassword({ email, code: '123456', password: 'a-new-password' }),
+      'wrong_code',
+    );
+  });
+});
+
+describe('logging in with Google', () => {
+  it('asks Google for an account and turns what comes back into a session', async () => {
+    const ana = await signUp('ana');
+    const { api, client, phone } = openApp();
+    // Google cannot be part of a test. A link from an email comes back to the app the same way.
+    phone.openLogInPage.mockImplementationOnce(async () => {
+      await client.auth.signInWithOtp({
+        email: ana.email,
+        options: { emailRedirectTo: phone.returnUrl },
+      });
+      const link = /href="([^"]*verify[^"]*)"/.exec(await emailTo(ana.email))![1]!;
+      const answer = await fetch(link.replaceAll('&amp;', '&'), { redirect: 'manual' });
+      return answer.headers.get('location');
+    });
+    expect(await api.auth.logInWithGoogle()).toBe('signed_in');
+    expect(await api.profiles.me()).toMatchObject({ id: ana.id });
+
+    const asked = new URL(phone.openLogInPage.mock.calls[0]![0]);
+    expect(asked.pathname).toBe('/auth/v1/authorize');
+    expect(Object.fromEntries(asked.searchParams)).toMatchObject({
+      provider: 'google',
+      redirect_to: phone.returnUrl,
+      prompt: 'select_account',
+      code_challenge_method: 's256',
+    });
+  });
+
+  it('is no error when someone changes their mind, and is one when something is wrong', async () => {
+    const { api, phone } = openApp();
+    expect(await api.auth.logInWithGoogle()).toBe('cancelled');
+    const comeBackWith = (query: string) =>
+      phone.openLogInPage.mockResolvedValueOnce(`${phone.returnUrl}?${query}`);
+    comeBackWith('error=access_denied');
+    expect(await api.auth.logInWithGoogle()).toBe('cancelled');
+    comeBackWith('error=server_error&error_code=unexpected_failure');
+    await expectError(api.auth.logInWithGoogle(), 'unknown');
+    expect(await api.auth.getSession()).toBeNull();
+    phone.setOnline(false);
+    await expectError(api.auth.logInWithGoogle(), 'offline');
+  });
+
+  it('asks for the age in the first step, which cannot be skipped', async () => {
+    const ana = await signUp('ana');
+    // The same row Auth writes for someone new who comes from Google.
+    await sql('delete from auth.users where id = $1', [ana.id]);
+    await sql(
+      `insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data)
+       values ($1, $2, '{"provider": "google"}', '{"full_name": "Ana"}')`,
+      [ana.id, ana.email],
+    );
+    const { profiles } = ana.api;
+    expect(await profiles.me()).toMatchObject({ onboardingStep: 'about', hasConfirmedAge: false });
+    const about = { name: 'Ana', bio: 'Hi', city: 'Porto' };
+    await expectError(profiles.completeStep('about', about), 'invalid');
+    const skip = await ana.client.rpc('complete_onboarding_step', {
+      p_step: 'about',
+      p_changes: { ...about, isAdult: false },
+    });
+    expect(skip.error).not.toBeNull();
+    expect(await profiles.me()).toMatchObject({ onboardingStep: 'about', name: '' });
+
+    const done = await profiles.completeStep('about', { ...about, isAdult: true });
+    expect(done).toMatchObject({ onboardingStep: 'skills', hasConfirmedAge: true });
+  });
+
+  it('is not a way around the age for someone who signs up with an email', async () => {
+    const { client } = openApp();
+    const email = `${randomUUID()}@example.com`;
+    const answer = await client.auth.signUp({
+      email,
+      password: PASSWORD,
+      options: { data: { provider: 'google' } },
+    });
+    expect(answer.error).not.toBeNull();
   });
 });
 
@@ -229,6 +356,7 @@ describe('onboarding', () => {
       id: ana.id,
       name: 'Ana',
       onboardingStep: 'about',
+      hasConfirmedAge: true,
     });
   });
 
@@ -257,7 +385,13 @@ describe('a profile', () => {
       intent: 'both' as const,
     };
     const saved = await ana.api.profiles.update(changes);
-    expect(saved).toEqual({ id: ana.id, photoUrl: null, onboardingStep: null, ...changes });
+    expect(saved).toEqual({
+      id: ana.id,
+      photoUrl: null,
+      onboardingStep: null,
+      hasConfirmedAge: true,
+      ...changes,
+    });
     expect(await ana.api.profiles.update({ hoursPerWeek: 1 })).toEqual({
       ...saved,
       hoursPerWeek: 1,
@@ -271,7 +405,11 @@ describe('a profile', () => {
 
   it('shows others everything but how far you are with onboarding', async () => {
     const [ana, ben] = await Promise.all([join('ana'), join('ben')]);
-    const { onboardingStep: _step, ...profile } = await ana.api.profiles.me();
+    const {
+      onboardingStep: _step,
+      hasConfirmedAge: _age,
+      ...profile
+    } = await ana.api.profiles.me();
     expect(await ben.api.profiles.get(ana.id)).toEqual(profile);
     expect(await ana.api.profiles.get(ana.id)).toEqual(profile);
     await expectError(ben.api.profiles.get(randomUUID()), 'not_found');

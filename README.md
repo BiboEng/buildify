@@ -28,7 +28,7 @@ npm start
 
 Press `w` to open it in a browser. For your phone, see [below](#open-it-on-a-real-phone).
 
-On the log-in screen, **Use the demo account** opens an account that already has a project, a team,
+On the log-in screen, **Log in as Robin** opens an account that already has a project, a team,
 matches and chats. Or create your own: the sample people like you back, answer messages, accept
 invites and invite you to their projects, so you can try everything alone.
 
@@ -163,7 +163,45 @@ These steps have not been run, because this project was built against local Supa
    Before real people use it, turn it on and set up your own email service under
    **Authentication > Emails > SMTP Settings**.
 5. On the same page, set the minimum password length to 8, which is what the app asks for.
-6. Restart Expo with `npm start`.
+6. For **Forgot your password?**, open **Authentication > Emails > Reset password**. Use the subject
+   `Your Buildify code` and paste in `supabase/templates/recovery.html`. The app asks for a code, and
+   the standard email only has a link. This also needs your own email service from step 4.
+7. Restart Expo with `npm start`.
+
+### Log in with Google
+
+The button stays hidden until you have done this. It needs a hosted project. Like the steps above,
+this has not been run against a real Google account.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and fill in the
+   consent screen under **Google Auth Platform**: app name, your email, **External**.
+2. Under **Clients**, create a client of type **Web application**. Also for the phone app, because
+   Google talks to Supabase and not to the app. Add this **Authorized redirect URI**:
+
+   ```
+   https://<project-ref>.supabase.co/auth/v1/callback
+   ```
+
+3. In the Supabase dashboard, open **Authentication > Sign In / Providers > Google**, switch it on, and
+   paste the client ID and client secret. The secret goes there and nowhere else, never in `.env`.
+4. Under **Authentication > URL Configuration**, add these **Redirect URLs**:
+
+   ```
+   buildify://auth-callback
+   exp://**
+   http://localhost:8081/**
+   ```
+
+   The first is for the finished app. The other two are for Expo Go and the browser while you are
+   building. Take them out before real people use it.
+
+5. Add `EXPO_PUBLIC_GOOGLE_LOG_IN=true` to `.env` and restart Expo.
+6. While the consent screen is in **Testing**, only the test users you list there can log in. Press
+   **Publish app** when you are ready.
+
+Google does not say whether someone is an adult, so new people are asked in the first step after
+logging in. For the App Store, Apple asks apps with a Google log-in to also offer one that keeps
+people's data private, such as Sign in with Apple. That is not built yet.
 
 ## What is different on Windows with WSL
 

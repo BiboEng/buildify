@@ -77,6 +77,7 @@ export function createApi(client: Client, platform: Platform): Api {
   return {
     mode: 'supabase',
     demoAccount: null,
+    demoResetCode: null,
     connection: platform.connection,
     live,
 
@@ -85,6 +86,9 @@ export function createApi(client: Client, platform: Platform): Api {
         getSession: async () => sessions.current(),
         signUp: (input) => sessions.signUp(input),
         logIn: (input) => sessions.logIn(input),
+        logInWithGoogle: () => sessions.logInWithGoogle(),
+        requestPasswordReset: (email) => sessions.requestPasswordReset(email),
+        resetPassword: (input) => sessions.resetPassword(input),
         logOut: () => sessions.logOut(),
         deleteAccount: async () => {
           // Pictures first: once the account is gone, nobody is allowed to delete them.
@@ -92,7 +96,8 @@ export function createApi(client: Client, platform: Platform): Api {
           await call('delete_account');
           await sessions.logOut();
         },
-      } satisfies Omit<Api['auth'], 'onChange'>),
+      } satisfies Omit<Api['auth'], 'onChange' | 'hasGoogle'>),
+      hasGoogle: platform.hasGoogle,
       onChange: (listener) => sessions.onChange(listener),
     },
 

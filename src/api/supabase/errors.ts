@@ -11,6 +11,8 @@ import { ApiError, isErrorCode, type ErrorCode } from '@/domain/errors';
 const AUTH_CODES: Record<string, ErrorCode> = {
   invalid_credentials: 'wrong_password',
   email_not_confirmed: 'email_not_confirmed',
+  // Also what a mistyped code gets.
+  otp_expired: 'wrong_code',
   user_already_exists: 'email_taken',
   email_exists: 'email_taken',
   weak_password: 'weak_password',
@@ -26,8 +28,13 @@ const AUTH_CODES: Record<string, ErrorCode> = {
   user_not_found: 'signed_out',
 };
 
+/** Null for a code the app has no words for. */
+export function knownAuthCode(code: string | null | undefined): ErrorCode | null {
+  return AUTH_CODES[code ?? ''] ?? null;
+}
+
 function authCode(error: AuthError): ErrorCode {
-  const known = AUTH_CODES[error.code ?? ''];
+  const known = knownAuthCode(error.code);
   if (known) return known;
   if (isAuthSessionMissingError(error)) return 'signed_out';
   if (error.status === 0) return 'offline';
