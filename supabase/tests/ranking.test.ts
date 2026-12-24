@@ -243,15 +243,12 @@ describe('the deck', () => {
       });
     }
     await loadStore(store);
-    const cards = await owner.api.deck.cards({ mode: 'hiring', projectId: project.id });
-    expect(cards).toHaveLength(30);
-    const best = store.profiles.slice(4).map(({ id }) => id);
+    const world = store.profiles.map((row) => ({ ...owner, id: row.id }));
+    const cards = await deckOf(owner, world, { mode: 'hiring', projectId: project.id });
     const shown = cards.map((card) => card.kind === 'person' && card.person.id);
-    // Other tests may have a perfect fit in there too, but never anyone from the first four.
-    expect(shown.filter((id) => store.profiles.slice(0, 4).some((row) => row.id === id))).toEqual(
-      [],
-    );
-    expect(shown.filter((id) => id && best.includes(id)).length).toBeGreaterThan(20);
+    // Newest first, because they all fit equally well.
+    expect(shown).toEqual(store.profiles.slice(4).map(({ id }) => id));
+    expect(shown).toHaveLength(30);
   });
 
   it('brings a passed card back after exactly as many days as the app says', async () => {

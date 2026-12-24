@@ -211,10 +211,15 @@ export async function addToTeam(owner: Person, person: Person, matchId: string, 
   await person.api.teams.answer(invite.id, true);
 }
 
+const CARDS_PER_DECK = 30;
+
 /**
  * The deck, with only the people and projects of one test in it. The sample people and those of
  * other tests are in the same database, so they are marked as already answered. Their ids are
  * negative, so none of them counts as this person's last swipe.
+ *
+ * Other test files keep adding people in between. A deck only has room for 30 cards, so when it is
+ * full and strangers are in it, they may have pushed someone out and it is dealt again.
  */
 export async function deckOf(
   person: Person,
@@ -223,6 +228,17 @@ export async function deckOf(
 ): Promise<DeckCard[]> {
   const ids = [person, ...world].map(({ id }) => id);
   const projectId = context.mode === 'hiring' ? context.projectId : null;
+  for (let tries = 0; tries < 20; tries++) {
+    await hideStrangers(person.id, ids, projectId);
+    const cards = await person.api.deck.cards(context);
+    const ours = cards.filter((card) => ids.includes(cardTarget(card).targetId));
+    if (cards.length < CARDS_PER_DECK || ours.length === cards.length) return ours;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error('Other tests kept filling this deck.');
+}
+
+async function hideStrangers(me: string, ids: string[], projectId: string | null): Promise<void> {
   await sql(
     // The locks leave out people who are being deleted by another test at this very moment.
     `with people as (
@@ -239,11 +255,11 @@ export async function deckOf(
       union all
       select people.id, projects.id from projects join people on people.id = projects.owner_id
     ) card
-    on conflict do nothing`,
-    [person.id, ids, projectId],
+    -- A test that moves the clock also makes these marks old, and then they have to be renewed.
+    on conflict (actor_id, target_id, project_id) do update set created_at = now()
+    where swipes.id < 0`,
+    [me, ids, projectId],
   );
-  const cards = await person.api.deck.cards(context);
-  return cards.filter((card) => ids.includes(cardTarget(card).targetId));
 }
 
 export const names = (cards: DeckCard[]): string[] =>
