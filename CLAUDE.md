@@ -12,6 +12,7 @@ Read `DECISIONS.md` for why things are the way they are and `PROGRESS.md` for wh
 | `npm start`                                                               | Dev server. Demo mode unless `.env` says otherwise.                                                             |
 | `npm run check`                                                           | Type check, lint, unit tests and secret scan, side by side. Has to pass before every commit.                    |
 | `npm run test:e2e`                                                        | Builds the web app and drives it at phone size with Playwright.                                                 |
+| `npm run screens`                                                         | Pictures of every screen in every state, with contact sheets in `.screens/sheets/`.                             |
 | `E2E_BASE_URL=http://localhost:8081 npx playwright test e2e/deck.spec.ts` | One browser test against a running dev server, without building.                                                |
 | `npm run db:start`, `db:stop`, `db:reset`                                 | Local Supabase. Uses Docker if it is running, otherwise WSL. `db:reset` reapplies every migration and the seed. |
 | `npm run test:db`                                                         | Database tests. Needs `npm run db:start` first.                                                                 |

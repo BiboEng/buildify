@@ -18,6 +18,7 @@
     "test": "jest",
     "test:db": "jest --config jest.db.config.js",
     "test:e2e": "npm run build:web && playwright test",
+    "screens": "playwright test --config playwright.gallery.config.ts",
     "build:web": "expo export --platform web",
     "supabase": "node scripts/supabase.mjs",
     "db:start": "node scripts/supabase.mjs start --eager",

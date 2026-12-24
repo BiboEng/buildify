@@ -18,6 +18,12 @@ import { colors, MAX_WIDTH, space } from '@/theme';
 
 void SplashScreen.preventAutoHideAsync();
 
+/**
+ * Opening a link to one screen puts the tabs underneath it, so there is always a way back. While
+ * nobody is logged in, Expo Router says in development that it skips this. That is fine.
+ */
+export const unstable_settings = { anchor: '(tabs)' };
+
 const navigationTheme = {
   ...DarkTheme,
   colors: {
