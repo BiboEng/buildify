@@ -33,6 +33,6 @@
   "analytics": { "enabled": false },
   "experimental": {
     // Lets `supabase start` run without Docker on Linux and WSL.
-    "stack": true
+    "stack": { "enabled": true }
   }
 }
