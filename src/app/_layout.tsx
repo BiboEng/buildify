@@ -90,7 +90,8 @@ function Screens() {
       </Stack.Protected>
 
       <Stack.Protected guard={isReady}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        {/* The title is what the back button of every screen on top of the tabs is called. */}
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Buildify' }} />
         <Stack.Screen name="chat/[chatId]" options={{ title: 'Chat' }} />
         <Stack.Screen name="person/[personId]" options={{ title: 'Profile' }} />
         <Stack.Screen name="profile/edit" options={{ title: 'Edit profile' }} />

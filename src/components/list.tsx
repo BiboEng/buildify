@@ -152,5 +152,5 @@ const styles = StyleSheet.create({
   },
   rowPressed: { backgroundColor: colors.panelPressed },
   rowText: { flex: 1, gap: 2 },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
 });
