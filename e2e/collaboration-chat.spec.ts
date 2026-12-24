@@ -55,6 +55,7 @@ test('a message that fails stays put until you try again or delete it', async ({
 
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByText('Not sent')).toBeHidden();
+  await expect(page.getByText('Sending')).toBeHidden();
   await expect(page.getByText('First try')).toBeVisible();
   expect(await timesPosted(page, 'First try')).toBe(1);
 

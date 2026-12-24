@@ -2,7 +2,7 @@ import type { ErrorCode } from '@/domain/errors';
 import type { Message, PersonSummary, Timestamp } from '@/domain/types';
 import type { OutgoingMessage } from '@/queries/outbox';
 
-import { dayLabel } from './time-labels';
+import { dayLabel, isSameDay } from './time-labels';
 
 /** Messages further apart than this get their own name and time. */
 const GROUP_GAP = 5 * 60 * 1000;
@@ -32,10 +32,10 @@ export type ChatRow = MessageRow | DayRow;
 
 type Ungrouped = Omit<MessageRow, 'startsGroup' | 'endsGroup'>;
 
-function belongTogether(a: Ungrouped | undefined, b: Ungrouped | undefined, now: Date): boolean {
+function belongTogether(a: Ungrouped | undefined, b: Ungrouped | undefined): boolean {
   if (!a || !b || a.sender?.id !== b.sender?.id) return false;
   const gap = Math.abs(Date.parse(a.createdAt) - Date.parse(b.createdAt));
-  return gap < GROUP_GAP && dayLabel(a.createdAt, now) === dayLabel(b.createdAt, now);
+  return gap < GROUP_GAP && isSameDay(a.createdAt, b.createdAt);
 }
 
 /**
@@ -78,12 +78,11 @@ export function chatRows(
     const older = items[index + 1];
     const row: MessageRow = {
       ...item,
-      startsGroup: !belongTogether(older, item, now),
-      endsGroup: !belongTogether(item, newer, now),
+      startsGroup: !belongTogether(older, item),
+      endsGroup: !belongTogether(item, newer),
     };
-    const day = dayLabel(item.createdAt, now);
-    const isFirstOfDay = !older || dayLabel(older.createdAt, now) !== day;
-    return isFirstOfDay ? [row, { kind: 'day', key: `day:${item.key}`, label: day }] : [row];
+    if (older && isSameDay(older.createdAt, item.createdAt)) return [row];
+    return [row, { kind: 'day', key: `day:${item.key}`, label: dayLabel(item.createdAt, now) }];
   });
 }
 
