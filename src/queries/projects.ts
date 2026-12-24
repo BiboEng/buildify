@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '@/api';
 import type { ProjectDetail, ProjectInput, ProjectPartner, ProjectStatus } from '@/domain/types';
@@ -13,6 +13,17 @@ export function useProject(projectId: string) {
   return useQuery({
     queryKey: keys.project(projectId),
     queryFn: () => api.projects.get(projectId),
+  });
+}
+
+/** Several projects with their teams, for finding who is on which. Skips any that did not load. */
+export function useProjectDetails(projectIds: string[]): ProjectDetail[] {
+  return useQueries({
+    queries: projectIds.map((projectId) => ({
+      queryKey: keys.project(projectId),
+      queryFn: () => api.projects.get(projectId),
+    })),
+    combine: (results) => results.flatMap(({ data }) => (data ? [data] : [])),
   });
 }
 

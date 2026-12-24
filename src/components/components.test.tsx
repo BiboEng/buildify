@@ -6,7 +6,7 @@ import type { SkillId } from '@/domain/skills';
 
 import { Button } from './button';
 import { Stepper, TextField } from './fields';
-import { ConfirmProvider, useConfirm } from './sheet';
+import { ConfirmProvider, MenuSheet, useConfirm } from './sheet';
 import { SkillPicker, toggled } from './skill-picker';
 import { ShadowBoard } from './tools/shadow-board';
 
@@ -62,6 +62,27 @@ describe('SkillPicker', () => {
     expect(screen.getByRole('checkbox', { name: 'Music' })).toBeDisabled();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'CAD' }));
     expect(screen.getByRole('checkbox', { name: 'Music' })).toBeEnabled();
+  });
+});
+
+describe('MenuSheet', () => {
+  it('waits on iOS until the menu is gone before it runs the action', async () => {
+    const onPress = jest.fn();
+    const onClose = jest.fn();
+    await render(
+      <MenuSheet
+        isOpen
+        onClose={onClose}
+        title="Omar"
+        items={[{ label: 'Block Omar', icon: 'block', onPress }]}
+      />,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Block Omar' }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onPress).not.toHaveBeenCalled();
+    // Finds its way up to the modal, which says so when it has gone.
+    await fireEvent(screen.getByRole('header', { name: 'Omar' }), 'dismiss');
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });
 

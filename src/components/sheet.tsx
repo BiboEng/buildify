@@ -1,5 +1,5 @@
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, MAX_WIDTH, radius, space } from '@/theme';
@@ -12,15 +12,25 @@ import { ListRow } from './list';
 interface SheetProps {
   isOpen: boolean;
   onClose: () => void;
+  /** iOS only: the sheet is completely gone, so another one can open. */
+  onClosed?: () => void;
   title: string;
   children: ReactNode;
+  /** Stays in view below the part that scrolls, for a button under a long list. */
+  footer?: ReactNode;
 }
 
 /** Slides up from the bottom. Closes on the back button, Escape and a tap outside it. */
-export function Sheet({ isOpen, onClose, title, children }: SheetProps) {
+export function Sheet({ isOpen, onClose, onClosed, title, children, footer }: SheetProps) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={isOpen} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={isOpen}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      onDismiss={onClosed}
+    >
       <View style={styles.backdrop}>
         <Pressable
           style={StyleSheet.absoluteFill}
@@ -38,6 +48,7 @@ export function Sheet({ isOpen, onClose, title, children }: SheetProps) {
           <ScrollView bounces={false} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
         </View>
       </View>
     </Modal>
@@ -60,8 +71,15 @@ interface MenuSheetProps {
 
 /** The things you can do with a person, chat or project. */
 export function MenuSheet({ isOpen, onClose, title, items }: MenuSheetProps) {
+  const chosen = useRef<(() => void) | null>(null);
+  const runChosen = () => {
+    const action = chosen.current;
+    chosen.current = null;
+    action?.();
+  };
+
   return (
-    <Sheet isOpen={isOpen} onClose={onClose} title={title}>
+    <Sheet isOpen={isOpen} onClose={onClose} onClosed={runChosen} title={title}>
       {items.map(({ label, icon, onPress, isDanger }) => (
         <ListRow
           key={label}
@@ -70,8 +88,11 @@ export function MenuSheet({ isOpen, onClose, title, items }: MenuSheetProps) {
           titleTone={isDanger ? 'danger' : 'text'}
           opensScreen={false}
           onPress={() => {
+            chosen.current = onPress;
             onClose();
-            onPress();
+            // Many actions ask to confirm first, and iOS drops a sheet that opens while this one is
+            // still closing. There, the action waits until it is gone.
+            if (Platform.OS !== 'ios') runChosen();
           }}
         />
       ))}
@@ -96,7 +117,11 @@ type Confirm = (options: ConfirmOptions) => Promise<boolean>;
 
 const ConfirmContext = createContext<Confirm | null>(null);
 
-/** Resolves to true when the person confirms, and false when they close the sheet. */
+/**
+ * Resolves to true when the person confirms, and false when they close the sheet.
+ *
+ * Not for screens shown with `presentation: 'modal'`: iOS cannot open this sheet on top of them.
+ */
 export function useConfirm(): Confirm {
   const confirm = use(ConfirmContext);
   if (!confirm) throw new Error('useConfirm needs a ConfirmProvider above it');
@@ -200,6 +225,13 @@ const styles = StyleSheet.create({
   },
   title: { paddingHorizontal: space.lg, paddingBottom: space.sm },
   actions: { paddingHorizontal: space.lg, paddingTop: space.md, gap: space.lg },
+  footer: {
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
   buttons: { gap: space.sm },
   notice: {
     position: 'absolute',

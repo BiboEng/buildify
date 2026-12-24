@@ -20,13 +20,15 @@ interface SkillPickerProps {
   onToggle: (skill: SkillId) => void;
   /** Stops new choices once there are this many. Chosen ones can still be taken off. */
   max: number;
+  /** Cannot be switched on or off, such as a role someone on the team already fills. */
+  locked?: SkillId[];
 }
 
 /**
  * The shadow board as a form: every area starts as an outline, and the tool appears on the board
  * as soon as you pick a skill from it.
  */
-export function SkillPicker({ selected, onToggle, max }: SkillPickerProps) {
+export function SkillPicker({ selected, onToggle, max, locked = [] }: SkillPickerProps) {
   const isFull = selected.length >= max;
   return (
     <View>
@@ -51,7 +53,7 @@ export function SkillPicker({ selected, onToggle, max }: SkillPickerProps) {
                       key={skill}
                       label={skillLabel(skill)}
                       selected={isSelected}
-                      disabled={isFull && !isSelected}
+                      disabled={locked.includes(skill) || (isFull && !isSelected)}
                       onPress={() => onToggle(skill)}
                       testID={`skill-${skill}`}
                     />
