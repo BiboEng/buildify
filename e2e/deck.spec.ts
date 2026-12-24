@@ -20,17 +20,18 @@ test('swiping, with the buttons and by hand', async ({ page }) => {
   await page.mouse.move(x + 60, y, { steps: 5 });
   await page.mouse.move(x + 160, y, { steps: 5 });
   await page.mouse.up();
+  // Maya already liked Robin, so this is a match.
+  await expect(page.getByText('Robin Vale and Maya Okafor')).toBeVisible();
+  await page.getByRole('button', { name: 'Keep swiping' }).click();
   await expect(card).toHaveAccessibleName(/^Person: Elena Marsh/);
 
-  // The card leaves before the swipe is saved, so wait for the saving too.
-  const savedSwipes = () =>
-    page.evaluate(() =>
-      globalThis.__buildifyDemo.controls.backend.store.swipes
-        .filter((swipe) => swipe.actorId === 'robin')
-        .slice(-2)
-        .map(({ targetId, projectId, direction }) => ({ targetId, projectId, direction })),
-    );
-  await expect.poll(savedSwipes).toEqual([
+  const savedSwipes = await page.evaluate(() =>
+    globalThis.__buildifyDemo.controls.backend.store.swipes
+      .filter((swipe) => swipe.actorId === 'robin')
+      .slice(-2)
+      .map(({ targetId, projectId, direction }) => ({ targetId, projectId, direction })),
+  );
+  expect(savedSwipes).toEqual([
     { targetId: 'dana', projectId: 'greenhouse', direction: 'pass' },
     { targetId: 'maya', projectId: null, direction: 'like' },
   ]);

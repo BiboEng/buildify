@@ -1,79 +1,70 @@
-import { useRouter } from 'expo-router';
-import { useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState } from 'react';
 
-import { AppText } from '@/components/app-text';
-import { Button } from '@/components/button';
-import { ErrorView, LoadingView } from '@/components/states';
-import type { DeckContext } from '@/domain/types';
-import { useDeck, useSwipe } from '@/queries/deck';
-import { colors, space } from '@/theme';
+import { LoadingView } from '@/components/states';
+import type { MyProfile } from '@/domain/types';
+import { useMe } from '@/queries/profiles';
+import { useMyProjects } from '@/queries/projects';
 
-import { CardStack, type CardStackHandle } from './card-stack';
-import { Workbench } from './workbench';
-
-const LOOKING: DeckContext = { mode: 'looking' };
+import { Bench, BenchCard } from './bench';
+import { Deck } from './deck';
+import { canFindPeople, deckOptions, optionKey, type DeckOption } from './deck-choice';
+import { LoadFailed, NeedsProject } from './deck-messages';
+import { DeckHeader, DeckSwitcher } from './deck-switcher';
 
 export function DeckScreen() {
-  const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const deck = useDeck(LOOKING);
-  const swipe = useSwipe(LOOKING);
-  const stack = useRef<CardStackHandle>(null);
-
-  return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <AppText variant="title">Find a project</AppText>
-      </View>
-      <View style={styles.bench}>
-        <Workbench />
-        {deck.data ? (
-          <CardStack
-            ref={stack}
-            cards={deck.data}
-            onSwipe={(card, direction) => swipe.mutate({ card, direction })}
-            onOpen={(card) =>
-              card.kind === 'project'
-                ? router.push(`/project/${card.project.id}`)
-                : router.push(`/person/${card.person.id}`)
-            }
-          />
-        ) : deck.isError ? (
-          <ErrorView error={deck.error} onRetry={() => void deck.refetch()} />
-        ) : (
-          <LoadingView label="Loading the deck" />
-        )}
-      </View>
-      <View style={styles.buttons}>
-        <Button
-          label="Pass"
-          icon="close"
-          variant="secondary"
-          style={styles.button}
-          onPress={() => stack.current?.swipe('pass')}
-        />
-        <Button
-          label="Like"
-          icon="check"
-          style={styles.button}
-          onPress={() => stack.current?.swipe('like')}
-        />
-      </View>
-    </View>
-  );
+  const me = useMe();
+  // Only missing for a moment, while logging out.
+  return me.data ? <Decks me={me.data} /> : null;
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bench },
-  header: { paddingHorizontal: space.lg, paddingVertical: space.sm },
-  bench: { flex: 1, paddingHorizontal: space.xl, paddingTop: 30, paddingBottom: space.xl },
-  buttons: {
-    flexDirection: 'row',
-    gap: space.md,
-    paddingHorizontal: space.sm,
-    paddingVertical: space.md,
-  },
-  button: { flex: 1 },
-});
+/** Works out which decks this person has, and which one they are looking at. */
+function Decks({ me }: { me: MyProfile }) {
+  const projects = useMyProjects();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [isSwitching, setIsSwitching] = useState(false);
+  const choose = (option: DeckOption) => setChosen(optionKey(option));
+
+  const options = deckOptions(me.intent, projects.data ?? []);
+  const current = options.find((option) => optionKey(option) === chosen) ?? options[0] ?? null;
+  const ownProject = options.find((option) => option.kind === 'hiring');
+  const needsProject = projects.isSuccess && canFindPeople(me.intent, projects.data) && !ownProject;
+  const canSwitch = options.length + (needsProject ? 1 : 0) > 1;
+
+  return (
+    <>
+      {current ? (
+        <Deck
+          key={optionKey(current)}
+          me={me}
+          option={current}
+          onSwitch={canSwitch ? () => setIsSwitching(true) : undefined}
+          onFindPeople={ownProject ? () => choose(ownProject) : undefined}
+        />
+      ) : (
+        <Bench header={<DeckHeader option={null} />}>
+          {needsProject ? (
+            <NeedsProject />
+          ) : projects.isError ? (
+            <LoadFailed
+              error={projects.error}
+              isTrying={projects.isFetching}
+              onRetry={() => void projects.refetch()}
+            />
+          ) : (
+            <BenchCard>
+              <LoadingView label="Loading your projects" />
+            </BenchCard>
+          )}
+        </Bench>
+      )}
+      <DeckSwitcher
+        isOpen={isSwitching}
+        onClose={() => setIsSwitching(false)}
+        options={options}
+        current={current}
+        onChoose={choose}
+        needsProject={needsProject}
+      />
+    </>
+  );
+}
