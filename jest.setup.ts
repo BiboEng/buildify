@@ -1,2 +1,4 @@
-// Reanimated ships its own Jest setup, which swaps native animations for instant ones.
-require('react-native-reanimated').setUpTests();
+import { setUpTests } from 'react-native-reanimated';
+
+// Swaps native animations for instant ones.
+setUpTests();

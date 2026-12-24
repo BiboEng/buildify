@@ -12,7 +12,15 @@ const apiInternals = {
 
 module.exports = defineConfig([
   expoConfig,
-  { ignores: ['dist/*', '.expo/*', '.tmp/*', 'supabase/.temp/*', 'src/api/supabase/database.types.ts'] },
+  {
+    ignores: [
+      'dist/*',
+      '.expo/*',
+      '.tmp/*',
+      'supabase/.temp/*',
+      'src/api/supabase/database.types.ts',
+    ],
+  },
   {
     rules: {
       'no-restricted-imports': ['error', { patterns: [supabasePackages] }],

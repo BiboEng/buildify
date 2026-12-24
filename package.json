@@ -13,6 +13,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
+    "check:secrets": "node scripts/check-secrets.mjs",
     "test": "jest",
     "test:db": "jest --config jest.db.config.js",
     "test:e2e": "playwright test",

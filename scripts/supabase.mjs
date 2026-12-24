@@ -27,7 +27,11 @@ function toWslPath(windowsPath) {
 let result;
 if (process.platform === 'win32' && !dockerIsRunning()) {
   const script = `${toWslPath(root)}/scripts/supabase-wsl.sh`;
-  result = spawnSync('wsl.exe', ['--', 'bash', script, ...args], { stdio: 'inherit', cwd: root, env });
+  result = spawnSync('wsl.exe', ['--', 'bash', script, ...args], {
+    stdio: 'inherit',
+    cwd: root,
+    env,
+  });
   if (result.error) {
     console.error(
       'Docker is not running and WSL was not found. Start Docker Desktop, or install WSL with "wsl --install".',
