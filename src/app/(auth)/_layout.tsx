@@ -8,7 +8,8 @@ export const unstable_settings = { anchor: 'welcome' };
 export default function AuthLayout() {
   return (
     <Stack screenOptions={stackOptions}>
-      <Stack.Screen name="welcome" options={{ headerShown: false }} />
+      {/* The title is what the back button of the other two is called. */}
+      <Stack.Screen name="welcome" options={{ headerShown: false, title: 'Buildify' }} />
       <Stack.Screen name="sign-up" options={{ title: 'Create an account' }} />
       <Stack.Screen name="log-in" options={{ title: 'Log in' }} />
     </Stack>

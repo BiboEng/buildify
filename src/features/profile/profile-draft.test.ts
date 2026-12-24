@@ -5,7 +5,7 @@ import {
   checkDraft,
   chosenLabel,
   draftFrom,
-  errorSummary,
+  problemSummary,
   STEP_FIELDS,
 } from './profile-draft';
 
@@ -118,10 +118,9 @@ describe('changedFields', () => {
 
 describe('words next to the button', () => {
   it('names the fields in the order they appear', () => {
-    expect(errorSummary({})).toBeUndefined();
-    expect(errorSummary({ city: 'x' })).toBe('Check your city.');
-    expect(errorSummary({ city: 'x', bio: 'x', name: 'x' })).toBe(
-      'Check your name, your bio and your city.',
+    expect(problemSummary({})).toBeUndefined();
+    expect(problemSummary({ city: 'x', name: 'x', skills: 'x' })).toBe(
+      'Check these first: name, city, skills.',
     );
   });
 

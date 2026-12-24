@@ -97,28 +97,27 @@ export function changedFields(me: MyProfile, draft: ProfileDraft): DraftField[] 
 }
 
 const FIELD_NAMES: Record<ProfileField, string> = {
-  name: 'your name',
-  bio: 'your bio',
-  city: 'your city',
-  school: 'your school',
+  name: 'name',
+  bio: 'bio',
+  city: 'city',
+  school: 'school',
   intent: 'what you are here for',
-  skills: 'your skills',
-  hoursPerWeek: 'your hours',
-  interests: 'your interests',
-  githubUrl: 'your GitHub link',
-  portfolioUrls: 'your other links',
+  hoursPerWeek: 'time for a project',
+  skills: 'skills',
+  interests: 'interests',
+  githubUrl: 'GitHub',
+  portfolioUrls: 'other links',
 };
 
+/** In the order they are on the form. */
 export function invalidFields(errors: FieldErrors<ProfileField>): ProfileField[] {
   return (Object.keys(FIELD_NAMES) as ProfileField[]).filter((field) => errors[field]);
 }
 
 /** Said next to the save button of a long form, where the fields can be out of view. */
-export function errorSummary(errors: FieldErrors<ProfileField>): string | undefined {
+export function problemSummary(errors: FieldErrors<ProfileField>): string | undefined {
   const names = invalidFields(errors).map((field) => FIELD_NAMES[field]);
-  const last = names.pop();
-  if (!last) return undefined;
-  return `Check ${names.length > 0 ? `${names.join(', ')} and ${last}` : last}.`;
+  return names.length > 0 ? `Check these first: ${names.join(', ')}.` : undefined;
 }
 
 /** Explains why the rest of a list cannot be picked any more. */

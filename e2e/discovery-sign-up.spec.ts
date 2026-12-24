@@ -203,6 +203,8 @@ test('a step that could not be saved stays as it was and can be tried again', as
 test('logging in, with a wrong password and as the ready-made account', async ({ page }) => {
   await openApp(page);
   await button(page, 'Log in').click();
+  // Both screens have a button with this name, so wait for the second screen.
+  await expect(field(page, 'Email')).toBeVisible();
   await button(page, 'Log in').click();
   await expect(page.getByText('Enter your password.')).toBeVisible();
   await field(page, 'Email').fill('robin@example.com');
