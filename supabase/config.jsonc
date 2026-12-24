@@ -1,0 +1,38 @@
+// Settings for the local Supabase stack only. Nothing here is pushed to a hosted project.
+// Every key: https://supabase.com/docs/guides/local-development/cli/config
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "buildify",
+  "api": {
+    "port": 54321,
+    "schemas": ["public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 500,
+    // Tables stay unreachable until a migration grants access to them by name.
+    "auto_expose_new_tables": false
+  },
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "major_version": 17,
+    "health_timeout": "2m",
+    "seed": { "enabled": true, "sql_paths": ["./seed.sql"] }
+  },
+  "studio": { "port": 54323 },
+  "local_smtp": { "port": 54324 },
+  "storage": { "file_size_limit": "5MiB" },
+  "auth": {
+    "site_url": "buildify://",
+    "jwt_expiry": 3600,
+    "minimum_password_length": 8,
+    "email": { "enable_confirmations": false },
+    // The database tests sign up many people from one address.
+    "rate_limit": { "sign_in_sign_ups": 1000, "token_refresh": 1000 }
+  },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false },
+  "experimental": {
+    // Lets `supabase start` run without Docker on Linux and WSL.
+    "stack": true
+  }
+}

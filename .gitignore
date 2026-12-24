@@ -1,0 +1,42 @@
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# generated native folders
+/ios
+/android
+
+# secrets: only .env.example is ever committed
+.env
+.env.*
+!.env.example
+*.jks
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+
+# local Supabase
+supabase/.temp/
+supabase/.branches/
+supabase/snippets/
+supabase/.env*
+
+# test output
+.screens/
+test-results/
+playwright-report/
+coverage/
+
+# scratch
+.tmp/
+npm-debug.*
+.metro-health-check*
+*.tsbuildinfo
+.DS_Store

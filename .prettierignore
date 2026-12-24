@@ -1,0 +1,9 @@
+node_modules
+dist
+.expo
+.tmp
+.screens
+package-lock.json
+supabase/.temp
+supabase/supabase.lock
+src/api/supabase/database.types.ts
