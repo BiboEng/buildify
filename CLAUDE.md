@@ -59,6 +59,9 @@ what is on screen. `Screen` already shows the offline bar.
 - Shared values use `.get()` and `.set()`. Go back to JavaScript with `scheduleOnRN`.
 - Gesture Handler 3 hooks: `usePanGesture`, `useTapGesture`.
 - `StyleSheet.absoluteFill` is a plain object now. `absoluteFillObject` is gone.
+- iOS silently drops a sheet that opens while another is closing. Open the second one from the
+  first one's `onClosed`. `MenuSheet` already does. `useConfirm` does not work on screens shown with
+  `presentation: 'modal'`.
 - Comments say why, not what.
 
 ## Design
@@ -102,6 +105,8 @@ someone understand the screen, take it out.
 - Touch targets are at least 44 points. Icon-only buttons need a label.
 - Text has to work at 160% size and long names have to wrap. In tests, `openApp(page, { textScale: 1.6 })`.
 - Decoration is `aria-hidden`. Colour is never the only sign of something.
+- Say state with `aria-checked`, `aria-selected`, `aria-busy`, `aria-disabled` and `aria-expanded`.
+  They work on phones and in browsers. `accessibilityState` is ignored on the web.
 - With reduced motion on, show the end state straight away.
 
 **Copy:** short, plain, specific. Buttons say what they do ("Send report", not "Submit"). Errors say

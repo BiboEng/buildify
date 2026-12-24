@@ -7,3 +7,11 @@ One line for each thing the brief left open, newest last.
 - Local Supabase runs without Docker, inside WSL, using the CLI's native runtime (`experimental.stack` in `supabase/config.jsonc`). Docker was not installed here. If Docker is running, the same command uses it instead.
 - The keyboard is handled with React Native's `KeyboardAvoidingView`. Keyboard Controller is smoother but is not in Expo Go.
 - `npm audit` lists issues in `react-native-svg`'s CSS parser and in Jest's file search. Both versions are pinned by the SDK, the app never parses outside SVG files, and Jest never ships, so they are left alone.
+- People get no direct access to any database table. The app only calls functions, which work out who is asking from the log-in. Row-level security is on for every table with no policies, as a second lock.
+- Live updates only say what changed. Each person has one private channel, and the database works out who to tell at that moment. A shared channel per chat would keep delivering to someone who was just removed or blocked, because access is only checked on joining.
+- "Liked you" moves a card up by one and a half matched skills. It does not go straight to the top, which would give it away.
+- A person who matched on a project can only be invited to that project. A match without a project can be used for any project you own.
+- Starting a project together makes the one who fills in the form its owner. The other person gets an invite and still has to accept.
+- When one of two teammates blocks the other, the one who does not own the project leaves the team. If neither owns it, both stay and stop seeing each other's messages and names.
+- Sample people in the demo use CC0 photos, credited in `assets/demo/CREDITS.md`.
+- The app icon, bundle id (`com.buildify.app`) and name are placeholders to check before a store release.
