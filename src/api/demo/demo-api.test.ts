@@ -462,6 +462,37 @@ describe('teams', () => {
     );
   });
 
+  it('cancels a waiting invite when fewer spots leave no room for it', async () => {
+    const { api, as, join } = setUp();
+    const ana = await join('ana');
+    const project = await api.projects.create({ ...arm, roles: [{ skill: 'cad', spots: 2 }] });
+    const roleId = project.roles[0]!.id;
+    for (const name of ['ben', 'cal']) {
+      const person = await join(name);
+      await api.deck.swipe({ targetId: ana, projectId: project.id, direction: 'like' });
+      await as('ana');
+      const { match } = await api.deck.swipe({
+        targetId: person,
+        projectId: project.id,
+        direction: 'like',
+      });
+      await api.teams.invite({ matchId: match!.id, roleId });
+    }
+    await as('ben');
+    await api.teams.answer((await api.teams.invites())[0]!.id, true);
+    await as('cal');
+    const waiting = (await api.teams.invites())[0]!;
+    await as('ana');
+    await api.projects.update(project.id, {
+      ...arm,
+      roles: [{ id: roleId, skill: 'cad', spots: 1 }],
+    });
+    expect(await api.teams.invites()).toEqual([]);
+    await as('cal');
+    expect(await api.teams.invites()).toEqual([]);
+    await expectError(api.teams.answer(waiting.id, true), 'role_full');
+  });
+
   it('starts a project together, and the other person still has to accept', async () => {
     const { api, as, join } = setUp();
     const ana = await join('ana');

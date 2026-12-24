@@ -460,6 +460,10 @@ export class DemoBackend {
     );
     Object.assign(row, fields, { roles: nextRoles });
     if (cover !== undefined) row.coverUrl = cover?.uri ?? null;
+    // Fewer spots can fill a role, and then nobody can accept an invite to it any more.
+    this.cancelInvites(
+      (invite) => invite.projectId === projectId && this.openSpots(row, invite.roleId) < 1,
+    );
 
     this.notify(this.memberIds(projectId), { type: 'project', projectId });
     if (row.status === 'open') this.onActivity({ type: 'project_open', projectId });

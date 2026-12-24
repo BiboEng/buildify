@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { errorCode } from '@/domain/errors';
 
-import { sql } from './support/local-supabase';
+import { database, sql } from './support/local-supabase';
 import {
   addToTeam,
   arm,
@@ -244,6 +244,62 @@ describe('the last spot in a role', () => {
         ['invite_not_open', 'joined'],
       ]).toContainEqual([joined, changed]);
     }
+  });
+});
+
+describe('an invite that cannot be accepted any more', () => {
+  it('stays cancelled when it is accepted at the same moment', async () => {
+    const { ana, ben, project, match: made } = await matchedOnProject();
+    const invite = await ana.api.teams.invite({
+      matchId: made.id,
+      roleId: roleFor(project, 'cad'),
+    });
+    // What cancelling does, held open until the answer is waiting for it.
+    const connection = await database.connect();
+    let answer: Promise<string>;
+    try {
+      await connection.query('begin');
+      await connection.query(`update invites set status = 'cancelled' where id = $1`, [invite.id]);
+      answer = outcome(ben.api.teams.answer(invite.id, true));
+      const { rows } = await connection.query<{ pid: number }>('select pg_backend_pid() as pid');
+      const isWaiting = async () =>
+        (
+          await sql('select from pg_stat_activity where $1 = any (pg_blocking_pids(pid))', [
+            rows[0]!.pid,
+          ])
+        ).length > 0;
+      while (!(await isWaiting())) await new Promise((resolve) => setTimeout(resolve, 20));
+      await connection.query('commit');
+    } finally {
+      connection.release();
+    }
+    expect(await answer).toBe('invite_not_open');
+    expect(await memberNames(ana, project.id)).toEqual(['ana']);
+  });
+
+  it('is cancelled when fewer spots leave no room for it', async () => {
+    const {
+      ana,
+      ben,
+      project,
+      match: withBen,
+    } = await matchedOnProject({
+      ...arm,
+      roles: [{ skill: 'cad', spots: 2 }],
+    });
+    const cy = await join('cy');
+    const withCy = await match(ana, cy, project.id);
+    const roleId = roleFor(project, 'cad');
+    await addToTeam(ana, ben, withBen.id, roleId);
+    const waiting = await ana.api.teams.invite({ matchId: withCy.id, roleId });
+
+    const update = (spots: number) =>
+      ana.api.projects.update(project.id, { ...arm, roles: [{ id: roleId, skill: 'cad', spots }] });
+    await update(3);
+    expect(await cy.api.teams.invites()).toHaveLength(1);
+    await update(1);
+    expect(await cy.api.teams.invites()).toEqual([]);
+    expect(await outcome(cy.api.teams.answer(waiting.id, true))).toBe('role_full');
   });
 });
 
