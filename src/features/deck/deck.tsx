@@ -11,8 +11,8 @@ import { colors, space } from '@/theme';
 import { Bench, BenchCard } from './bench';
 import { CardStack, type CardStackHandle } from './card-stack';
 import { deckContext, hiringState, type DeckOption } from './deck-choice';
+import { DeckHeader } from './deck-header';
 import { HiringStopped, LoadFailed, NoMorePeople, NoMoreProjects } from './deck-messages';
-import { DeckHeader } from './deck-switcher';
 import { MatchMoment } from './match/match-moment';
 import { useSwiping } from './use-swiping';
 

@@ -16,8 +16,9 @@ import { hoursLabel, INTENT_LABELS } from '@/domain/labels';
 import { cardReasons } from '@/domain/ranking';
 import { interestLabel } from '@/domain/skills';
 import type { PersonCard, Profile } from '@/domain/types';
-import { cardSlots } from '@/features/deck/card-content';
 import { colors, space } from '@/theme';
+
+import { profileSlots } from './person-facts';
 
 interface ProfileViewProps {
   person: Profile;
@@ -30,14 +31,6 @@ interface ProfileViewProps {
 /** A profile, the same for everyone who sees it. */
 export function ProfileView({ person, card = null, children }: ProfileViewProps) {
   const [reason] = card ? cardReasons(card) : [];
-  const slots = card
-    ? cardSlots(card)
-    : person.skills.map((skill): BoardSlot => ({
-        key: skill,
-        skill,
-        state: 'hung',
-        spoken: '',
-      }));
   const links = [person.githubUrl, ...person.portfolioUrls].filter((url) => url !== null);
   const shared = card?.facts.sharedInterests ?? [];
 
@@ -69,7 +62,7 @@ export function ProfileView({ person, card = null, children }: ProfileViewProps)
             {reason}
           </AppText>
         ) : null}
-        <Tools slots={slots} />
+        <Tools slots={profileSlots(person, card)} />
         {links.length > 0 ? (
           <View style={styles.links}>
             {links.map((url) => (

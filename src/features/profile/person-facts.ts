@@ -1,5 +1,7 @@
+import type { BoardSlot } from '@/components/tools/shadow-board';
 import { peopleFacts, projectFacts } from '@/domain/ranking';
 import type { MyProject, PersonCard, Profile } from '@/domain/types';
+import { cardSlots } from '@/features/deck/card-content';
 
 /**
  * Why someone is worth a look, worked out the same way as on their card, so the tools that were
@@ -22,4 +24,13 @@ export function asCard(
   }
   if (me.intent === 'has_project' || person.intent === 'has_project') return null;
   return { kind: 'person', person, projectId: null, facts: peopleFacts(me, person) };
+}
+
+/** Someone's own tools. The words for screen readers say why a tool is green. */
+export function profileSlots(person: Profile, card: PersonCard | null): BoardSlot[] {
+  if (!card) {
+    return person.skills.map((skill) => ({ key: skill, skill, state: 'hung', spoken: '' }));
+  }
+  const why = card.projectId ? 'your project needs it' : "you don't have it";
+  return cardSlots(card).map((slot) => ({ ...slot, spoken: slot.state === 'lit' ? why : '' }));
 }

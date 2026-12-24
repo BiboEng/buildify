@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -13,7 +13,7 @@ import { Button } from '@/components/button';
 import { FieldError } from '@/components/fields';
 import { Section } from '@/components/list';
 import { Screen } from '@/components/screen';
-import { Sheet, useNotice } from '@/components/sheet';
+import { useNotice } from '@/components/sheet';
 import { InterestPicker, SkillPicker, toggled } from '@/components/skill-picker';
 import { InlineError } from '@/components/states';
 import { ShadowBoard, type BoardSlot } from '@/components/tools/shadow-board';
@@ -40,6 +40,7 @@ import {
   LinkFields,
   type FocusHandle,
 } from './profile-fields';
+import { PickedSection, PickerSheet } from './picker-sheet';
 
 type Picker = 'skills' | 'interests';
 
@@ -173,7 +174,7 @@ function EditProfile({ me }: { me: MyProfile }) {
             </PickedSection>
           </View>
 
-          <View onLayout={(event) => place(['portfolioUrls'], event)}>
+          <View onLayout={(event) => place(['githubUrl', 'portfolioUrls'], event)}>
             <Section style={styles.last}>
               <LinkFields ref={links} {...fields} />
             </Section>
@@ -211,75 +212,6 @@ function EditProfile({ me }: { me: MyProfile }) {
   );
 }
 
-/** Shows what is picked now, and opens a sheet to change it. */
-function PickedSection({
-  title,
-  error,
-  padded,
-  onChange,
-  children,
-}: {
-  title: string;
-  error: string | undefined;
-  padded?: boolean;
-  onChange: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <Section
-      title={title}
-      padded={padded}
-      action={
-        <Button
-          label="Change"
-          accessibilityLabel={`Change ${title.toLowerCase()}`}
-          variant="plain"
-          onPress={onChange}
-          style={styles.change}
-        />
-      }
-    >
-      {children}
-      <View style={padded === false && styles.error}>
-        <FieldError message={error} />
-      </View>
-    </Section>
-  );
-}
-
-/** The choices go straight into the form. They are saved with everything else. */
-function PickerSheet({
-  isOpen,
-  title,
-  count,
-  onClose,
-  children,
-}: {
-  isOpen: boolean;
-  title: string;
-  count: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <Sheet
-      isOpen={isOpen}
-      onClose={onClose}
-      title={title}
-      footer={
-        <>
-          <AppText variant="small" tone="quiet" accessibilityLiveRegion="polite">
-            {count}
-          </AppText>
-          <Button label="Done" onPress={onClose} />
-        </>
-      }
-    >
-      {children}
-    </Sheet>
-  );
-}
-
 const styles = StyleSheet.create({
   about: {
     padding: space.lg,
@@ -290,8 +222,6 @@ const styles = StyleSheet.create({
   group: { gap: space.xl },
   board: { paddingVertical: space.lg, paddingHorizontal: space.sm },
   empty: { paddingHorizontal: space.sm },
-  error: { paddingHorizontal: space.lg },
-  change: { minHeight: 44, paddingVertical: space.sm, marginRight: -space.md },
   interests: { paddingHorizontal: space.lg, paddingBottom: space.lg },
   last: { borderBottomWidth: 0, paddingBottom: space.xl },
 });

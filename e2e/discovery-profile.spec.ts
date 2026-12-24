@@ -136,6 +136,7 @@ test("someone else's profile, opened from the deck", async ({ page }) => {
   // The deck is still underneath, so look at the last one of each. The reason is the same on both.
   await expect(page.getByText('I lay out small circuit boards.').last()).toBeVisible();
   await expect(page.getByText("Has 4 skills you don't").last()).toBeVisible();
+  await expect(page.getByLabel("PCB design, you don't have it")).toBeVisible();
   await expect(page.getByText('You both like open source and repair.')).toBeVisible();
   await expect(button(page, 'Edit profile')).toBeHidden();
   await screenshot(page, 'person');

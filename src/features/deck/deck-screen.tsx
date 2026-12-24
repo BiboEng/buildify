@@ -8,8 +8,9 @@ import { useMyProjects } from '@/queries/projects';
 import { Bench, BenchCard } from './bench';
 import { Deck } from './deck';
 import { canFindPeople, deckOptions, optionKey, type DeckOption } from './deck-choice';
+import { DeckHeader } from './deck-header';
 import { LoadFailed, NeedsProject } from './deck-messages';
-import { DeckHeader, DeckSwitcher } from './deck-switcher';
+import { DeckSwitcher } from './deck-switcher';
 
 export function DeckScreen() {
   const me = useMe();
