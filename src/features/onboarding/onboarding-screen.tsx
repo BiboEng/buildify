@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { BackHandler, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button, IconButton } from '@/components/button';
 import { Field, FieldError } from '@/components/fields';
+import { FormScroll } from '@/components/form-scroll';
 import { Screen } from '@/components/screen';
 import { useConfirm, useNotice } from '@/components/sheet';
 import { InterestPicker, SkillPicker, toggled } from '@/components/skill-picker';
@@ -141,13 +142,7 @@ function Steps({ me }: { me: MyProfile }) {
       }
     >
       <Header index={index} onBack={goBack} />
-      <ScrollView
-        key={step}
-        ref={scroll}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-      >
+      <FormScroll key={step} ref={scroll} contentContainerStyle={styles.content}>
         <View style={styles.intro}>
           <AppText variant="title">{INTRO[step].title}</AppText>
           <AppText tone="quiet">{INTRO[step].detail}</AppText>
@@ -185,7 +180,7 @@ function Steps({ me }: { me: MyProfile }) {
             <LinkFields ref={form} {...fields} />
           </View>
         ) : null}
-      </ScrollView>
+      </FormScroll>
     </Screen>
   );
 }

@@ -2,7 +2,6 @@ import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { use, type ReactElement, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
-  ScrollView,
   StyleSheet,
   View,
   type RefreshControlProps,
@@ -15,6 +14,7 @@ import { useIsOnline } from '@/providers/connection';
 import { colors, space } from '@/theme';
 
 import { AppText } from './app-text';
+import { FormScroll } from './form-scroll';
 import { Icon } from './icon';
 
 /** Sits above the content, so what has already loaded can still be read. */
@@ -33,7 +33,7 @@ export function OfflineBar() {
 
 interface ScreenProps {
   children: ReactNode;
-  /** Off when the content scrolls itself, such as a chat or a long list. */
+  /** Off when the content scrolls itself, such as a chat or a long list. Forms use `FormScroll`. */
   scrolls?: boolean;
   /** Stays above the keyboard and the home indicator, for the screen's main button. */
   footer?: ReactNode;
@@ -67,19 +67,16 @@ export function Screen({
     >
       <OfflineBar />
       {scrolls ? (
-        <ScrollView
-          style={styles.fill}
+        <FormScroll
           contentContainerStyle={[
             styles.content,
             { paddingBottom: (footer ? 0 : bottom) + space.xl },
             contentStyle,
           ]}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
           refreshControl={refreshControl}
         >
           {children}
-        </ScrollView>
+        </FormScroll>
       ) : (
         <View style={[styles.fill, { paddingBottom: footer ? 0 : bottom }, contentStyle]}>
           {children}

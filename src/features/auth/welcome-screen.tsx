@@ -69,7 +69,8 @@ export function WelcomeScreen() {
       }
     >
       <View style={[styles.wall, { paddingTop: insets.top + space.xl }]} aria-hidden>
-        <ShadowBoard slots={slots.slice(0, shown)} toolSize={64} style={styles.board} />
+        {/* The key keeps the tools still if the number of rows changes. */}
+        <ShadowBoard key={shown} slots={slots.slice(0, shown)} toolSize={64} style={styles.board} />
       </View>
       <View style={styles.words}>
         <View>

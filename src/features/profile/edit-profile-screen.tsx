@@ -1,16 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  View,
-  type LayoutChangeEvent,
-  type ScrollViewInstance,
-} from 'react-native';
+import { StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { FieldError } from '@/components/fields';
+import { FormScroll } from '@/components/form-scroll';
 import { Section } from '@/components/list';
 import { Screen } from '@/components/screen';
 import { useNotice } from '@/components/sheet';
@@ -119,11 +114,7 @@ function EditProfile({ me }: { me: MyProfile }) {
           </>
         }
       >
-        <ScrollView
-          ref={scroll}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
-        >
+        <FormScroll ref={scroll}>
           <View style={styles.about}>
             <AboutFields ref={about} {...fields} savedPhotoUrl={me.photoUrl} />
           </View>
@@ -145,6 +136,8 @@ function EditProfile({ me }: { me: MyProfile }) {
               onChange={() => setPicker('skills')}
             >
               <ShadowBoard
+                // The sheet is on top of it while skills are picked, so nothing should move here.
+                key={draft.skills.join()}
                 slots={draft.skills.map((skill): BoardSlot => ({
                   key: skill,
                   skill,
@@ -179,7 +172,7 @@ function EditProfile({ me }: { me: MyProfile }) {
               <LinkFields ref={links} {...fields} />
             </Section>
           </View>
-        </ScrollView>
+        </FormScroll>
       </Screen>
 
       <PickerSheet
