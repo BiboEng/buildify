@@ -51,7 +51,8 @@ export function ProjectRow({ project, waiting }: ProjectRowProps) {
         </View>
         <Icon name="chevron-right" size={18} color={colors.lineStrong} />
       </View>
-      <ShadowBoard slots={boardSlots(project)} toolSize={44} style={styles.board} />
+      {/* Three side by side leave room for the longest names, such as "Photography". */}
+      <ShadowBoard slots={boardSlots(project)} columns={3} toolSize={44} style={styles.board} />
     </Pressable>
   );
 }
