@@ -210,8 +210,17 @@ const styles = StyleSheet.create({
   rowStart: { paddingTop: space.md },
   mine: { justifyContent: 'flex-end', alignItems: 'flex-end' },
   theirs: { justifyContent: 'flex-start', alignItems: 'flex-start' },
-  /** Ends where the bubble ends, above the time. */
-  photo: { width: AVATAR, alignSelf: 'flex-end' },
+  /**
+   * As wide as a finger needs, without taking more room than the photo. The touch area of a button
+   * ends at the edge of what it is in. The photo itself ends where the bubble ends, above the time.
+   */
+  photo: {
+    width: TOUCH_TARGET,
+    marginHorizontal: (AVATAR - TOUCH_TARGET) / 2,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
   column: { maxWidth: '82%', flexShrink: 1 },
   name: { paddingHorizontal: space.xs, paddingBottom: 2 },
   bubble: {

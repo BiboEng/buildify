@@ -1,7 +1,7 @@
 import type { Message } from '@/domain/types';
 import type { OutgoingMessage } from '@/queries/outbox';
 
-import { chatRows, type ChatRow } from './chat-rows';
+import { chatRows, missedSince, type ChatRow } from './chat-rows';
 
 const NOW = new Date(2026, 5, 17, 9, 30);
 const ME = 'robin';
@@ -85,4 +85,12 @@ it('shows unsent messages last, and only once when they have just arrived', () =
     { body: 'sent', status: 'sent' },
     { kind: 'day', label: 'Today' },
   ]);
+});
+
+it('counts what other people wrote since you scrolled up', () => {
+  const messages = [message('d', 'tess', 1), message('c', ME, 2), message('b', 'kit', 3)];
+  const rows = chatRows([...messages, message('a', 'tess', 4)], [], ME, NOW);
+  expect(missedSince(rows, 'a')).toBe(2);
+  expect(missedSince(rows, 'd')).toBe(0);
+  expect(missedSince(rows, 'deleted')).toBe(0);
 });

@@ -86,3 +86,11 @@ export function chatRows(
     return isFirstOfDay ? [row, { kind: 'day', key: `day:${item.key}`, label: day }] : [row];
   });
 }
+
+/** How many messages by other people came in after the one with this key. */
+export function missedSince(rows: ChatRow[], key: string): number {
+  const seen = rows.findIndex((row) => row.key === key);
+  // One of your own that was still going out can be deleted, and then there is nothing to count from.
+  if (seen < 0) return 0;
+  return rows.slice(0, seen).filter((row) => row.kind === 'message' && row.sender !== null).length;
+}
