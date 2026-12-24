@@ -84,7 +84,7 @@ test('switching between looking for a project and finding people for one', async
   await screenshot(page, 'deck-switcher');
   await button(page, 'People for Street tool library').click();
   await expect(page.getByTestId('switch-deck')).toHaveAccessibleName(
-    'Find people, For Street tool library',
+    'Find people. For Street tool library',
   );
   await expect(topCard(page)).toHaveAccessibleName(/^Person: Jonas Weber.*Has 1 skill you need/);
   // The last swipe was in the other deck.
@@ -115,6 +115,12 @@ test('running out of cards, and what to do next', async ({ page }) => {
   await expect(topCard(page)).toHaveAccessibleName(/^Person: Theo/);
   await button(page, 'Pass').click();
   await expect(page.getByText('Nothing new right now')).toBeVisible();
+
+  // Checking without a connection says so, and does not pretend that there was nothing new.
+  await page.evaluate(() => globalThis.__buildifyDemo.controls.setOnline(false));
+  await button(page, 'Check again').click();
+  await expect(page.getByRole('alert')).toContainText("You're offline");
+  await page.evaluate(() => globalThis.__buildifyDemo.controls.setOnline(true));
 
   // Someone new starts looking.
   await page.evaluate(() => {

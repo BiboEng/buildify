@@ -54,7 +54,7 @@ export function DeckHeader({ option, onSwitch, onUndo, isUndoing = false }: Deck
       {onSwitch ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${title}, ${detail}`}
+          accessibilityLabel={`${title}. ${detail}`}
           accessibilityHint="Changes what you are looking for"
           onPress={onSwitch}
           testID="switch-deck"

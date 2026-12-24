@@ -67,7 +67,9 @@ export function useSwiping(context: DeckContext, { enabled }: { enabled: boolean
 
   const checkAgain = async () => {
     setError(null);
-    await deck.refetch();
+    const { data, error: reason } = await deck.refetch();
+    // Without any cards the error takes the place of the deck. Otherwise it is shown on top.
+    if (data) setError(reason);
   };
 
   return {
