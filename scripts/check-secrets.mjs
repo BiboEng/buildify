@@ -1,5 +1,6 @@
 // Stops a push that would publish a key, token or .env file. Run before every push:
 //   npm run check:secrets
+import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
