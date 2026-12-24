@@ -117,6 +117,13 @@ export class DemoBackend {
     return row;
   }
 
+  /** Only people who have finished onboarding can be seen, swipe or start projects. */
+  private readyProfile(personId: string): ProfileRow {
+    const row = this.profileRow(personId);
+    if (row.onboardingStep !== null) throw new ApiError('not_allowed');
+    return row;
+  }
+
   private ownedProject(personId: string, projectId: string): ProjectRow {
     const row = this.projectRow(projectId);
     if (row.ownerId !== personId) throw new ApiError('not_allowed');
@@ -327,14 +334,20 @@ export class DemoBackend {
 
   completeStep(me: string, step: OnboardingStep, changes: ProfileChanges): MyProfile {
     const row = this.profileRow(me);
-    this.updateProfile(me, changes);
-
     // Going back to change an earlier step never loses the progress already made.
-    const current = row.onboardingStep && ONBOARDING_STEPS.indexOf(row.onboardingStep);
-    if (current === ONBOARDING_STEPS.indexOf(step)) {
-      row.onboardingStep = ONBOARDING_STEPS[current + 1] ?? null;
-      if (row.onboardingStep === null) this.onActivity({ type: 'ready', personId: me });
+    const isCurrent = row.onboardingStep === step;
+    const next = isCurrent
+      ? (ONBOARDING_STEPS[ONBOARDING_STEPS.indexOf(step) + 1] ?? null)
+      : row.onboardingStep;
+    if (isCurrent && next === null) {
+      const { name, bio, city, skills, interests } = { ...row, ...changes };
+      const isComplete = name && bio && city && skills.length > 0 && interests.length > 0;
+      if (!isComplete) throw new ApiError('invalid');
     }
+
+    this.updateProfile(me, changes);
+    row.onboardingStep = next;
+    if (isCurrent && next === null) this.onActivity({ type: 'ready', personId: me });
     return this.toMyProfile(row);
   }
 
@@ -360,7 +373,11 @@ export class DemoBackend {
     const hasMatched = this.store.matches.some(
       (match) => match.projectId === projectId && match.people.includes(me) && !match.endedAt,
     );
-    const isVisible = row.status === 'open' || isMember || hasMatched;
+    const isInvited = this.store.invites.some(
+      (invite) =>
+        invite.projectId === projectId && invite.toId === me && invite.status === 'pending',
+    );
+    const isVisible = row.status === 'open' || isMember || hasMatched || isInvited;
     if (!isVisible || this.isBlocked(me, row.ownerId)) throw new ApiError('not_found');
 
     return {
@@ -382,6 +399,7 @@ export class DemoBackend {
   }
 
   createProject(me: string, input: ProjectInput, partner?: ProjectPartner): ProjectDetail {
+    this.readyProfile(me);
     const checked = checkProject(input);
     if (!checked.ok) throw new ApiError('invalid');
     const { cover, roles, ...fields } = checked.value;
@@ -490,8 +508,7 @@ export class DemoBackend {
   }
 
   deck(me: string, context: DeckContext): DeckCard[] {
-    const viewer = this.profileRow(me);
-    if (viewer.onboardingStep !== null) throw new ApiError('not_allowed');
+    const viewer = this.readyProfile(me);
     const ranked: { card: DeckCard; score: number; createdAt: Timestamp }[] = [];
 
     if (context.mode === 'hiring') {
@@ -543,6 +560,7 @@ export class DemoBackend {
   }
 
   swipe(me: string, { targetId, projectId, direction }: SwipeInput): SwipeResult {
+    this.readyProfile(me);
     if (targetId === me) throw new ApiError('invalid');
     const target = this.profileRow(targetId);
     if (this.isBlocked(me, targetId) || target.onboardingStep !== null) {
@@ -756,8 +774,14 @@ export class DemoBackend {
   answerInvite(me: string, inviteId: string, accept: boolean): void {
     const invite = this.store.invites.find((row) => row.id === inviteId && row.toId === me);
     if (!invite) throw new ApiError('not_found');
-    if (invite.status !== 'pending') throw new ApiError('invite_not_open');
     const project = this.projectRow(invite.projectId);
+    if (invite.status !== 'pending') {
+      // Filling a role cancels its other invites. Say that, and not that someone took it back.
+      const roleExists = project.roles.some((role) => role.id === invite.roleId);
+      const isTaken = roleExists && this.openSpots(project, invite.roleId) < 1;
+      const lostTheSpot = accept && invite.status === 'cancelled' && isTaken;
+      throw new ApiError(lostTheSpot ? 'role_full' : 'invite_not_open');
+    }
 
     if (!accept) {
       invite.status = 'declined';

@@ -117,6 +117,28 @@ describe('accounts and onboarding', () => {
     expect(me).toMatchObject({ name: 'Ana C', onboardingStep: 'interests' });
   });
 
+  it('does not finish onboarding with an empty profile', async () => {
+    const { api } = setUp();
+    await api.auth.signUp({ email: 'ana@example.com', password, isAdult: true });
+    for (const step of ['about', 'skills', 'interests'] as const) {
+      await api.profiles.completeStep(step, {});
+    }
+    await expectError(api.profiles.completeStep('intent', { intent: 'looking' }), 'invalid');
+    expect((await api.profiles.me()).onboardingStep).toBe('intent');
+  });
+
+  it('does not let someone swipe or start a project before onboarding is done', async () => {
+    const { api, join } = setUp();
+    const ana = await join('ana');
+    await api.auth.logOut();
+    await api.auth.signUp({ email: 'half@example.com', password, isAdult: true });
+    await expectError(
+      api.deck.swipe({ targetId: ana, projectId: null, direction: 'like' }),
+      'not_allowed',
+    );
+    await expectError(api.projects.create(arm), 'not_allowed');
+  });
+
   it('hides people who have not finished onboarding', async () => {
     const { api, join } = setUp();
     await api.auth.signUp({ email: 'half@example.com', password, isAdult: true });
@@ -358,6 +380,41 @@ describe('teams', () => {
     await api.teams.answer((await api.teams.invites())[0]!.id, true);
     await as('ana');
     await expectError(api.teams.invite({ matchId: match.id, roleId: cad }), 'already_on_team');
+  });
+
+  it('says a role is taken when someone else got the last spot first', async () => {
+    const { api, as, join, ana, project, match } = await matchedOnProject();
+    const roleId = roleFor(project, 'cad');
+    await api.teams.invite({ matchId: match.id, roleId });
+    const cy = await join('cy', { skills: ['cad'] });
+    await api.deck.swipe({ targetId: ana, projectId: project.id, direction: 'like' });
+    await as('ana');
+    const like = { targetId: cy, projectId: project.id, direction: 'like' } as const;
+    const second = await api.deck.swipe(like);
+    await api.teams.invite({ matchId: second.match!.id, roleId });
+
+    await as('ben');
+    const forBen = (await api.teams.invites())[0]!;
+    await as('cy');
+    const forCy = (await api.teams.invites())[0]!;
+    await api.teams.answer(forCy.id, true);
+    await as('ben');
+    await expectError(api.teams.answer(forBen.id, true), 'role_full');
+  });
+
+  it('lets someone open the project they are invited to, even while it is paused', async () => {
+    const { api, as, join } = setUp();
+    const ana = await join('ana');
+    const ben = await join('ben');
+    await api.deck.swipe({ targetId: ana, projectId: null, direction: 'like' });
+    await as('ana');
+    const { match } = await api.deck.swipe({ targetId: ben, projectId: null, direction: 'like' });
+    const project = await api.projects.create(arm, { matchId: match!.id, skill: 'cad' });
+    await api.projects.setStatus(project.id, 'paused');
+    await as('ben');
+    expect((await api.projects.get(project.id)).title).toBe('Arm');
+    await api.teams.answer((await api.teams.invites())[0]!.id, false);
+    await expectError(api.projects.get(project.id), 'not_found');
   });
 
   it('only lets the owner invite, and only the invited person answer', async () => {
