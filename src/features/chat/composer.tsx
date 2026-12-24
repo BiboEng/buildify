@@ -5,25 +5,38 @@ import { AppText, textStyle } from '@/components/app-text';
 import { IconButton } from '@/components/button';
 import { checkMessage, LIMITS } from '@/domain/validation';
 import { useTextScale } from '@/lib/text-scale';
+import { useSession } from '@/providers/session';
 import { colors, radius, space, TOUCH_TARGET, type } from '@/theme';
+
+import { keepDraft, readDraft } from './drafts';
 
 const LINES = 5;
 
 /** Phones grow the box by themselves. Browsers only say how tall the text is. */
 const IS_WEB = Platform.OS === 'web';
 
+interface ComposerProps {
+  chatId: string;
+  onSend: (body: string) => void;
+}
+
 /** The box you write in. Grows to five lines and then scrolls. */
-export function Composer({ onSend }: { onSend: (body: string) => void }) {
-  const [text, setText] = useState('');
+export function Composer({ chatId, onSend }: ComposerProps) {
+  const { userId } = useSession();
+  const [text, setText] = useState(() => readDraft(userId, chatId));
   const [contentHeight, setContentHeight] = useState(0);
   const scale = useTextScale();
   const checked = checkMessage(text);
   const isTooLong = text.length > LIMITS.message;
 
+  const write = (next: string) => {
+    setText(next);
+    keepDraft(userId, chatId, next);
+  };
   const send = () => {
     if (!checked.ok) return;
     onSend(checked.value);
-    setText('');
+    write('');
     setContentHeight(0);
   };
 
@@ -49,7 +62,7 @@ export function Composer({ onSend }: { onSend: (body: string) => void }) {
           keyboardAppearance="dark"
           multiline
           value={text}
-          onChangeText={setText}
+          onChangeText={write}
           {...(IS_WEB && {
             rows: 1,
             onContentSizeChange: ({ nativeEvent }) =>

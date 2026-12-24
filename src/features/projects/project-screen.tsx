@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { IconButton } from '@/components/button';
@@ -13,7 +13,7 @@ import { ShadowBoard } from '@/components/tools/shadow-board';
 import { LinkSticker, StageSticker } from '@/components/workshop/sticker';
 import { StickyNote } from '@/components/workshop/sticky-note';
 import { errorCode } from '@/domain/errors';
-import { placeLabel, spotsLabel } from '@/domain/labels';
+import { placeLabel } from '@/domain/labels';
 import type { ProjectDetail } from '@/domain/types';
 import { useJoinedSheet } from '@/features/teams/joined-sheet';
 import { useSession } from '@/providers/session';
@@ -23,11 +23,14 @@ import { useProject } from '@/queries/projects';
 import { useInvites } from '@/queries/teams';
 import { colors, space } from '@/theme';
 
+import { BoardHeader } from './board-header';
 import { hasFooter, ProjectFooter } from './project-footer';
 import { ProjectMenu } from './project-menu';
-import { ProjectStatus } from './project-status';
 import { ProjectTeam } from './project-team';
-import { openSpots, rolesFor, roleSlots } from './role-slots';
+import { rolesFor, roleSlots } from './role-slots';
+
+/** On a short phone the cover gives way, so the board is on the first screen. */
+const COVER_SHARE = 0.25;
 
 export function ProjectScreen() {
   const { projectId } = useLocalSearchParams<{ projectId: string }>();
@@ -58,13 +61,12 @@ function ProjectPage({ project }: { project: ProjectDetail }) {
   const { data: invites = [] } = useInvites();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { showJoined, joinedSheet } = useJoinedSheet();
+  const { height } = useWindowDimensions();
 
   const isOwner = project.ownerId === userId;
   const isMember = project.teamChatId !== null;
   // Someone on the team does not need to know which other roles they could fill.
   const mySkills = isMember ? [] : (me?.skills ?? []);
-  const fits = rolesFor(project, mySkills);
-  const open = openSpots(project);
   const here = invites.filter((invite) => invite.project.id === project.id);
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/projects'));
 
@@ -98,7 +100,7 @@ function ProjectPage({ project }: { project: ProjectDetail }) {
       />
       <Screen footer={hasFooter(footer) ? <ProjectFooter {...footer} /> : undefined}>
         {project.coverUrl ? (
-          <View style={styles.cover}>
+          <View style={[styles.cover, { maxHeight: height * COVER_SHARE }]}>
             <Image
               source={project.coverUrl}
               style={StyleSheet.absoluteFill}
@@ -124,25 +126,10 @@ function ProjectPage({ project }: { project: ProjectDetail }) {
             {project.school ? <Fact icon="school">{project.school}</Fact> : null}
           </View>
           <StickyNote style={styles.note}>{project.pitch}</StickyNote>
-          <ProjectStatus project={project} isOwner={isOwner} />
         </View>
 
         <View>
-          <View style={styles.boardTitle}>
-            <AppText variant="heading" style={styles.fill}>
-              Roles
-            </AppText>
-            {open > 0 ? (
-              <AppText variant="small" tone="quiet">
-                {spotsLabel(open)}
-              </AppText>
-            ) : null}
-          </View>
-          {fits > 0 ? (
-            <AppText variant="strong" tone="lit" style={styles.fits}>
-              {`Needs ${fits} of your skills`}
-            </AppText>
-          ) : null}
+          <BoardHeader project={project} isOwner={isOwner} fits={rolesFor(project, mySkills)} />
           <ShadowBoard
             slots={roleSlots(project, {
               skills: mySkills,
@@ -187,7 +174,6 @@ function ProjectPage({ project }: { project: ProjectDetail }) {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   shrink: { flexShrink: 1 },
   actions: { flexDirection: 'row' },
   cover: { width: '100%', aspectRatio: 16 / 9, backgroundColor: colors.line },
@@ -196,14 +182,6 @@ const styles = StyleSheet.create({
   facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.sm },
   owner: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: '100%' },
   note: { marginVertical: space.xs },
-  boardTitle: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: space.sm,
-    paddingHorizontal: space.lg,
-    paddingBottom: space.sm,
-  },
-  fits: { paddingHorizontal: space.lg, paddingBottom: space.sm },
   board: {
     paddingVertical: space.xl,
     paddingHorizontal: space.sm,

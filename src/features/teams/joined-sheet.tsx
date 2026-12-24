@@ -1,13 +1,18 @@
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
+  Easing,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withDelay,
+  withSequence,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -20,6 +25,8 @@ import { useProject } from '@/queries/projects';
 import { colors, motion, space } from '@/theme';
 
 const TOOL = 112;
+/** How far above its peg the tool starts. */
+const DROP = 72;
 
 interface JoinedSheetProps {
   /** The invite you just accepted. */
@@ -82,30 +89,46 @@ export function JoinedSheet({ invite, isOpen, onClose }: JoinedSheetProps) {
   );
 }
 
-/** The outline first, and then the tool drops onto its peg. */
+const feelLanding = () => {
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+};
+
+/** The outline first. Then the tool drops onto its peg and swings until it hangs still. */
 function HungTool({ skill }: { skill: SkillId }) {
   const tool = skillArea(skill).tool;
   const isStill = useReducedMotion();
-  const progress = useSharedValue(isStill ? 1 : 0);
+  const drop = useSharedValue(isStill ? 1 : 0);
+  const swing = useSharedValue(0);
 
   useEffect(() => {
-    if (!isStill) {
-      progress.set(withDelay(motion.sheet, withSpring(1, { damping: 13, stiffness: 160 })));
-    }
-  }, [isStill, progress]);
+    if (isStill) return;
+    const fall = { duration: motion.fast, easing: Easing.in(Easing.quad) };
+    drop.set(
+      withDelay(
+        motion.sheet,
+        withTiming(1, fall, (hasLanded) => {
+          if (!hasLanded) return;
+          swing.set(
+            withSequence(
+              withTiming(9, { duration: motion.press, easing: Easing.out(Easing.quad) }),
+              withSpring(0, { stiffness: 140, damping: 5, mass: 0.7 }),
+            ),
+          );
+          scheduleOnRN(feelLanding);
+        }),
+      ),
+    );
+  }, [drop, isStill, swing]);
 
-  const style = useAnimatedStyle(() => {
-    const at = progress.get();
-    return {
-      opacity: Math.min(1, at * 3),
-      transform: [{ translateY: (1 - at) * -64 }, { rotate: `${(1 - at) * -14}deg` }],
-    };
-  });
+  const style = useAnimatedStyle(() => ({
+    opacity: Math.min(1, drop.get() * 4),
+    transform: [{ translateY: (1 - drop.get()) * -DROP }, { rotate: `${swing.get()}deg` }],
+  }));
 
   return (
     <View>
       <Tool id={tool} state="missing" size={TOOL} />
-      <Animated.View style={[StyleSheet.absoluteFill, style]}>
+      <Animated.View style={[styles.hung, style]}>
         <Tool id={tool} state="hung" size={TOOL} />
       </Animated.View>
     </View>
@@ -133,6 +156,8 @@ export function useJoinedSheet() {
 }
 
 const styles = StyleSheet.create({
+  /** Turns around the peg, which is at the top. */
+  hung: { ...StyleSheet.absoluteFill, transformOrigin: 'top' },
   board: {
     alignItems: 'center',
     gap: space.xs,

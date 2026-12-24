@@ -53,7 +53,11 @@ export function ChatScreen() {
       />
       <Screen
         scrolls={false}
-        footer={current ? <Composer onSend={(body) => outbox.send(chatId, body)} /> : undefined}
+        footer={
+          current ? (
+            <Composer chatId={chatId} onSend={(body) => outbox.send(chatId, body)} />
+          ) : undefined
+        }
       >
         {isClosed ? (
           <EmptyView

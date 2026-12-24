@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Cover } from '@/components/photo';
+import { useNotice } from '@/components/sheet';
 import { InlineError } from '@/components/states';
 import { skillLabel } from '@/domain/skills';
 import type { DirectChat, Invite, ProjectSummary } from '@/domain/types';
@@ -28,10 +29,12 @@ export function TeamStrip({ chat }: { chat: DirectChat }) {
   const [isInviting, setIsInviting] = useState(false);
   const { showJoined, joinedSheet } = useJoinedSheet();
   const between = { chat, myId, invites, projects };
+  const steps = teamSteps(between);
+  useWelcome(steps, chat);
 
   return (
     <View>
-      {teamSteps(between).map((step) => (
+      {steps.map((step) => (
         <Step
           key={'invite' in step ? step.invite.id : step.kind}
           step={step}
@@ -49,6 +52,22 @@ export function TeamStrip({ chat }: { chat: DirectChat }) {
       {joinedSheet}
     </View>
   );
+}
+
+/** Tells the owner that the person they invited said yes, if they are here to see it happen. */
+function useWelcome([step]: TeamStep[], chat: DirectChat) {
+  const notify = useNotice();
+  const wasWaiting = useRef(false);
+  const joined = step?.kind === 'together' ? step.project.title : null;
+
+  useEffect(() => {
+    if (step?.kind === 'waiting') wasWaiting.current = true;
+    if (!joined || !wasWaiting.current) return;
+    wasWaiting.current = false;
+    notify(`${firstNameOf(chat.person)} joined ${joined}.`);
+    // Only when the step changes. A new `notify` on every render must not repeat it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step?.kind, joined]);
 }
 
 const WHY = {

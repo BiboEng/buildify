@@ -69,7 +69,8 @@ test('a message that fails stays put until you try again or delete it', async ({
 test('a message written offline goes out by itself later', async ({ page }) => {
   await openChat(page, TESS);
   await page.evaluate(() => globalThis.__buildifyDemo.controls.setOnline(false));
-  await expect(page.getByText(/^You're offline/)).toBeVisible();
+  // The deck underneath says so too.
+  await expect(page.getByText(/^You're offline/).filter({ visible: true })).toBeVisible();
 
   await send(page, 'From the basement');
   await expect(page.getByText("Not sent. It goes out when you're back online.")).toBeVisible();
@@ -127,6 +128,48 @@ test('older messages that fail to load can be tried again', async ({ page }) => 
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByText("Older messages didn't load.")).toBeHidden();
   await expect(page.getByText('That is exactly the bit I have been avoiding.')).toHaveCount(1);
+});
+
+test('links in messages open, and only https ones', async ({ page }) => {
+  await openChat(page, TESS);
+  await page.evaluate(() => {
+    // Opening a page for real would leave the test.
+    globalThis.open = (url) => {
+      document.title = `opened ${String(url)}`;
+      return null;
+    };
+    globalThis.__buildifyDemo.controls.backend.send('tess', {
+      id: 'links',
+      chatId: 'chat:robin-tess',
+      body: 'The repo is https://github.com/example/tool-library. Not http://example.com/old.',
+    });
+  });
+  const link = page.getByRole('link', { name: 'https://github.com/example/tool-library' });
+  await expect(link).toBeVisible();
+  await expect(page.getByRole('link', { name: /old/ })).toHaveCount(0);
+  await link.click();
+  await expect(page).toHaveTitle('opened https://github.com/example/tool-library');
+});
+
+test('what you were writing is still there when you come back', async ({ page }) => {
+  await openApp(page, { asDemoAccount: true });
+  await page.getByRole('tab', { name: /^Matches/ }).click();
+  const chatWith = (name: string) => page.getByRole('button', { name: new RegExp(`^${name}, `) });
+  const box = page.getByRole('textbox', { name: 'Message' });
+
+  await chatWith('Tess Moreau').click();
+  await box.fill('I will bring the');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await chatWith('Kit Adeyemi').click();
+  await expect(box).toHaveValue('');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await chatWith('Tess Moreau').click();
+  await expect(box).toHaveValue('I will bring the');
+
+  await send(page, 'I will bring the ladders.');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await chatWith('Tess Moreau').click();
+  await expect(box).toHaveValue('');
 });
 
 test('a chat that ends while you are in it closes at once', async ({ page }) => {

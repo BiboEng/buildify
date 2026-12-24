@@ -42,6 +42,15 @@ test('inviting a match into a role puts their tool on the board', async ({ page 
   expect(problems).toEqual([]);
 });
 
+test('the owner is told when someone joins while they are in the chat', async ({ page }) => {
+  await open(page, '/chat/chat:robin-walt');
+  await page.getByRole('button', { name: 'Invite Walt to one of your projects' }).click();
+  await page.getByRole('radio', { name: /^Copywriting/ }).click();
+  await page.getByRole('button', { name: 'Send invite' }).click();
+  await expect(page.getByText('Walt joined Street tool library.')).toBeVisible();
+  await expect(page.getByText('You and Walt are on this team')).toBeVisible();
+});
+
 test('taking back an invite', async ({ page }) => {
   await open(page, '/chat/chat:robin-walt');
   // Walt would accept within seconds, so nobody reacts in this one.

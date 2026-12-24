@@ -1,12 +1,21 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type AccessibilityActionEvent,
+  type AccessibilityActionInfo,
+} from 'react-native';
 
-import { AppText } from '@/components/app-text';
+import { AppText, type TextTone } from '@/components/app-text';
 import { Icon } from '@/components/icon';
 import { Avatar } from '@/components/photo';
 import type { PersonSummary } from '@/domain/types';
-import { colors, radius, space, TOUCH_TARGET } from '@/theme';
+import { useTextScale } from '@/lib/text-scale';
+import { colors, radius, space, TOUCH_TARGET, type } from '@/theme';
 
 import type { MessageRow } from './chat-rows';
+import { textParts, type TextPart } from './text-parts';
 import { timeLabel } from './time-labels';
 
 const AVATAR = 28;
@@ -32,13 +41,26 @@ export function MessageBubble({
 }: MessageBubbleProps) {
   const { sender, body, createdAt, status, startsGroup, endsGroup } = message;
   const spoken = `${sender?.name ?? 'You'}, ${timeLabel(createdAt)}: ${body}`;
+  const timeHeight = space.xs + type.small.lineHeight * useTextScale();
+  const parts = textParts(body);
+  const firstLink = parts.find(({ url }) => url)?.url;
+
+  // A screen reader takes the bubble as one thing, so what is inside it is offered as actions.
+  const actions: AccessibilityActionInfo[] = [
+    ...(firstLink ? [{ name: 'activate', label: 'Open the link' }] : []),
+    ...(sender ? [{ name: 'longpress', label: 'Message options' }] : []),
+  ];
+  const onAction = ({ nativeEvent }: AccessibilityActionEvent) => {
+    if (nativeEvent.actionName === 'longpress') onOpenMenu();
+    else if (firstLink) openLink(firstLink);
+  };
 
   return (
     <View
       style={[styles.row, startsGroup && styles.rowStart, sender ? styles.theirs : styles.mine]}
     >
       {sender && isTeam ? (
-        <View style={styles.photo}>
+        <View style={[styles.photo, { paddingBottom: timeHeight }]}>
           {endsGroup ? (
             <Pressable
               accessibilityRole="button"
@@ -63,8 +85,8 @@ export function MessageBubble({
           <Pressable
             accessible
             accessibilityLabel={spoken}
-            accessibilityActions={[{ name: 'longpress', label: 'Message options' }]}
-            onAccessibilityAction={onOpenMenu}
+            accessibilityActions={actions}
+            onAccessibilityAction={onAction}
             onLongPress={onOpenMenu}
             style={({ pressed }) => [
               styles.bubble,
@@ -73,19 +95,21 @@ export function MessageBubble({
               pressed && { backgroundColor: colors.panelPressed },
             ]}
           >
-            <AppText>{body}</AppText>
+            <Body parts={parts} tone="text" onLongPress={onOpenMenu} />
           </Pressable>
         ) : (
           <View
             accessible
             accessibilityLabel={spoken}
+            accessibilityActions={actions}
+            onAccessibilityAction={onAction}
             style={[
               styles.bubble,
               status === 'failed' ? styles.unsentBubble : styles.myBubble,
               endsGroup && styles.myTail,
             ]}
           >
-            <AppText tone={status === 'failed' ? 'text' : 'onBoard'}>{body}</AppText>
+            <Body parts={parts} tone={status === 'failed' ? 'text' : 'onBoard'} />
           </View>
         )}
 
@@ -106,6 +130,38 @@ export function MessageBubble({
         ) : null}
       </View>
     </View>
+  );
+}
+
+const openLink = (url: string) => void WebBrowser.openBrowserAsync(url);
+
+interface BodyProps {
+  parts: TextPart[];
+  tone: TextTone;
+  onLongPress?: () => void;
+}
+
+function Body({ parts, tone, onLongPress }: BodyProps) {
+  return (
+    <AppText tone={tone}>
+      {parts.map(({ text, url }, index) =>
+        url ? (
+          <AppText
+            // The same link can be in a message twice.
+            key={index}
+            tone={tone}
+            accessibilityRole="link"
+            onPress={() => openLink(url)}
+            onLongPress={onLongPress}
+            style={styles.link}
+          >
+            {text}
+          </AppText>
+        ) : (
+          text
+        ),
+      )}
+    </AppText>
   );
 }
 
@@ -154,10 +210,12 @@ const styles = StyleSheet.create({
   rowStart: { paddingTop: space.md },
   mine: { justifyContent: 'flex-end', alignItems: 'flex-end' },
   theirs: { justifyContent: 'flex-start', alignItems: 'flex-start' },
-  photo: { width: AVATAR, alignSelf: 'flex-end', paddingBottom: 23 },
+  /** Ends where the bubble ends, above the time. */
+  photo: { width: AVATAR, alignSelf: 'flex-end' },
   column: { maxWidth: '82%', flexShrink: 1 },
   name: { paddingHorizontal: space.xs, paddingBottom: 2 },
   bubble: {
+    maxWidth: '100%',
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     borderRadius: radius.sheet,
@@ -171,6 +229,7 @@ const styles = StyleSheet.create({
     borderColor: colors.danger,
     backgroundColor: colors.bench,
   },
+  link: { textDecorationLine: 'underline' },
   time: { paddingHorizontal: space.xs, paddingTop: space.xs },
   notSent: { alignItems: 'flex-end' },
   reason: {
