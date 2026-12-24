@@ -4,7 +4,9 @@ import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
-const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
+  .split('\0')
+  .filter(Boolean);
 const problems = [];
 
 const badName = /(^|\/)\.env(?!\.example$)|\.(pem|p8|p12|jks|key|mobileprovision)$/;
