@@ -60,6 +60,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "25a54d20-0613-47ca-a3f4-0a91064120d9"
+      }
+    },
+    "owner": "biboeng"
   }
 }
