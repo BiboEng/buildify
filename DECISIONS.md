@@ -17,4 +17,5 @@ One line for each thing the brief left open, newest last.
 - The app icon, bundle id (`com.buildify.app`) and name are placeholders to check before a store release.
 - A forgotten password is replaced with a code from an email and not with a link, because a link has to open the app and Expo Go cannot be opened that way reliably. Changing it logs out every other phone.
 - Google accounts start without the age confirmation, and the first onboarding step asks for it. The database lets nobody past that step without it.
+- A match remembers who has not seen it yet, which is always the one who liked first. Their match moment plays when the app opens, comes back, or shows Matches. While they are using the app it only counts on the Matches tab, because filling the screen in the middle of a swipe or a message would be in the way.
 - Google opens in a browser on top of the app, through Supabase. Google's own library is smoother but is not in Expo Go.

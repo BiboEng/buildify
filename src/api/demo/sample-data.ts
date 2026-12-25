@@ -481,7 +481,7 @@ export function addSampleData(
     const createdAt = ago(minutesAgo);
     const people: [string, string] = a < b ? [a, b] : [b, a];
     const id = `match:${people.join('-')}`;
-    store.matches.push({ id, people, projectId, createdAt, endedAt: null });
+    store.matches.push({ id, people, projectId, createdAt, endedAt: null, unseenBy: null });
     store.chats.push({ id: `chat:${people.join('-')}`, matchId: id, projectId: null, createdAt });
     for (const [actorId, targetId] of [
       [a, b],

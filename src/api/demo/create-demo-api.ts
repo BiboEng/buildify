@@ -160,6 +160,8 @@ export function createDemoApi({
         callAs('chats.messages', (me) => backend.messages(me, chatId, cursor)),
       send: (input) => callAs('chats.send', (me) => backend.send(me, input)),
       markRead: (chatId) => callAs('chats.markRead', (me) => backend.markRead(me, chatId)),
+      markMatchesSeen: (matchIds) =>
+        callAs('chats.markMatchesSeen', (me) => backend.markMatchesSeen(me, matchIds)),
     },
 
     teams: {

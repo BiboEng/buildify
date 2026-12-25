@@ -612,7 +612,14 @@ export class DemoBackend {
     if (direction === 'pass' || !this.likedMe(me, targetId, projectId)) return { match: null };
 
     const people: [string, string] = me < targetId ? [me, targetId] : [targetId, me];
-    const match: MatchRow = { id: this.newId(), people, projectId, createdAt, endedAt: null };
+    const match: MatchRow = {
+      id: this.newId(),
+      people,
+      projectId,
+      createdAt,
+      endedAt: null,
+      unseenBy: targetId,
+    };
     const chat: ChatRow = { id: this.newId(), matchId: match.id, projectId: null, createdAt };
     this.store.matches.push(match);
     this.store.chats.push(chat);
@@ -685,6 +692,7 @@ export class DemoBackend {
       kind: 'direct',
       matchId: match.id,
       matchedAt: match.createdAt,
+      isNew: match.unseenBy === me,
       person: this.toSummary(this.otherPerson(match, me)),
       project: match.projectId ? this.toProjectSummary(this.projectRow(match.projectId)) : null,
     };
@@ -741,8 +749,15 @@ export class DemoBackend {
   }
 
   markRead(me: string, chatId: string): void {
-    this.openChat(me, chatId);
+    const { matchId } = this.openChat(me, chatId);
     this.store.reads.set(`${chatId}:${me}`, this.timestamp());
+    if (matchId) this.markMatchesSeen(me, [matchId]);
+  }
+
+  markMatchesSeen(me: string, matchIds: string[]): void {
+    for (const match of this.store.matches) {
+      if (match.unseenBy === me && matchIds.includes(match.id)) match.unseenBy = null;
+    }
   }
 
   // Teams ----------------------------------------------------------------------

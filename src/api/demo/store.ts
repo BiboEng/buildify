@@ -69,6 +69,8 @@ export interface MatchRow {
   createdAt: Timestamp;
   /** Set when either person unmatches or blocks. */
   endedAt: Timestamp | null;
+  /** The one who liked first, until they have seen that it became a match. */
+  unseenBy: string | null;
 }
 
 export interface ChatRow {

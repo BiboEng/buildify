@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
 import { Icon, type IconName } from '@/components/icon';
+import { MatchMoments } from '@/features/deck/match/match-moments';
 import { useTextScale } from '@/lib/text-scale';
 import { useUnreadTotal } from '@/queries/chats';
 import { useInvites } from '@/queries/teams';
@@ -43,42 +44,44 @@ export default function TabsLayout() {
   const waiting = unread + invites.filter((invite) => invite.to.id === userId).length;
 
   return (
-    <Tabs
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.bench },
-        headerTintColor: colors.text,
-        headerTitleStyle: { ...type.title, color: colors.text },
-        headerTitleAlign: 'left',
-        headerShadowVisible: false,
-        sceneStyle: { backgroundColor: colors.bench },
-        tabBarStyle: {
-          height: TAB_BAR_BASE + labelHeight + insets.bottom,
-          paddingTop: 5,
-          backgroundColor: colors.panel,
-          borderTopColor: colors.line,
-        },
-        tabBarActiveTintColor: colors.lit,
-        tabBarInactiveTintColor: colors.quiet,
-        tabBarLabel: TabLabel,
-        tabBarBadgeStyle: { backgroundColor: colors.lit, color: colors.ink },
-        tabBarHideOnKeyboard: true,
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{ title: 'Find', headerShown: false, tabBarIcon: tabIcon('cards') }}
-      />
-      <Tabs.Screen
-        name="matches"
-        options={{
-          title: 'Matches',
-          tabBarIcon: tabIcon('toolbox'),
-          tabBarBadge: waiting > 0 ? waiting : undefined,
-          tabBarAccessibilityLabel: waiting > 0 ? `Matches, ${waiting} new` : 'Matches',
+    <MatchMoments>
+      <Tabs
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.bench },
+          headerTintColor: colors.text,
+          headerTitleStyle: { ...type.title, color: colors.text },
+          headerTitleAlign: 'left',
+          headerShadowVisible: false,
+          sceneStyle: { backgroundColor: colors.bench },
+          tabBarStyle: {
+            height: TAB_BAR_BASE + labelHeight + insets.bottom,
+            paddingTop: 5,
+            backgroundColor: colors.panel,
+            borderTopColor: colors.line,
+          },
+          tabBarActiveTintColor: colors.lit,
+          tabBarInactiveTintColor: colors.quiet,
+          tabBarLabel: TabLabel,
+          tabBarBadgeStyle: { backgroundColor: colors.lit, color: colors.ink },
+          tabBarHideOnKeyboard: true,
         }}
-      />
-      <Tabs.Screen name="projects" options={{ title: 'Projects', tabBarIcon: tabIcon('plan') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: tabIcon('person') }} />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="index"
+          options={{ title: 'Find', headerShown: false, tabBarIcon: tabIcon('cards') }}
+        />
+        <Tabs.Screen
+          name="matches"
+          options={{
+            title: 'Matches',
+            tabBarIcon: tabIcon('toolbox'),
+            tabBarBadge: waiting > 0 ? waiting : undefined,
+            tabBarAccessibilityLabel: waiting > 0 ? `Matches, ${waiting} new` : 'Matches',
+          }}
+        />
+        <Tabs.Screen name="projects" options={{ title: 'Projects', tabBarIcon: tabIcon('plan') }} />
+        <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: tabIcon('person') }} />
+      </Tabs>
+    </MatchMoments>
   );
 }

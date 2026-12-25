@@ -46,6 +46,7 @@ interface Answers {
   invite: Invite;
   leave_project: undefined;
   mark_chat_read: undefined;
+  mark_matches_seen: undefined;
   my_chats: Chat[];
   my_invites: Invite[];
   my_profile: MyProfile;

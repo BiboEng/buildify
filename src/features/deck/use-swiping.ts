@@ -10,13 +10,13 @@ interface LastSwipe {
   direction: SwipeDirection;
 }
 
-export interface NewMatch {
-  card: DeckCard;
-  chatId: string;
+interface Options {
+  enabled: boolean;
+  onMatch: (card: DeckCard, chatId: string) => void;
 }
 
 /** Everything that happens to one deck while someone swipes through it. */
-export function useSwiping(context: DeckContext, { enabled }: { enabled: boolean }) {
+export function useSwiping(context: DeckContext, { enabled, onMatch }: Options) {
   const deck = useDeck(context, { enabled });
   const swipe = useSwipe(context);
   const undo = useUndoSwipe(context);
@@ -24,8 +24,6 @@ export function useSwiping(context: DeckContext, { enabled }: { enabled: boolean
   const [last, setLast] = useState<LastSwipe | null>(null);
   const [returning, setReturning] = useState<{ key: string; from: SwipeDirection } | null>(null);
   const [error, setError] = useState<unknown>(null);
-  // Two quick likes can both match. The second waits for its turn.
-  const [matches, setMatches] = useState<NewMatch[]>([]);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const swipes = useRef(0);
 
@@ -39,7 +37,7 @@ export function useSwiping(context: DeckContext, { enabled }: { enabled: boolean
     if (isLastCard) setIsLoadingMore(true);
     try {
       const { match } = await swipe.mutateAsync({ card, direction });
-      if (match) setMatches((waiting) => [...waiting, { card, chatId: match.chatId }]);
+      if (match) onMatch(card, match.chatId);
       // Only the very last swipe can be taken back, and not once it has matched.
       else if (swipeNumber === swipes.current) setLast({ card, direction });
       // A deck holds a limited number of cards, so there can be more.
@@ -93,8 +91,5 @@ export function useSwiping(context: DeckContext, { enabled }: { enabled: boolean
     isUndoing: undo.isPending,
     undoLast,
     returning,
-    match: matches[0] ?? null,
-    nextMatch: () => setMatches((waiting) => waiting.slice(1)),
-    dropMatches: () => setMatches([]),
   };
 }

@@ -49,6 +49,8 @@ describe('a chat', () => {
       kind: 'direct',
       id: chatId,
       matchId: expect.any(String),
+      // Ana's like completed the match, so she saw it happen.
+      isNew: false,
       matchedAt: chat.lastActivityAt,
       person: { id: ben.id, name: 'ben', photoUrl: null },
       project: null,

@@ -236,6 +236,20 @@ describe('swiping and matching', () => {
     expect(await api.chats.list()).toHaveLength(1);
   });
 
+  it('is new for the one who liked first, until they have seen it', async () => {
+    const { api, as, match } = await matchedOnProject();
+    const isNew = async () => {
+      const chat = await api.chats.get(match.chatId);
+      return chat.kind === 'direct' && chat.isNew;
+    };
+    expect(await isNew()).toBe(false);
+    await api.chats.markMatchesSeen([match.id]);
+    await as('ben');
+    expect(await isNew()).toBe(true);
+    await api.chats.markMatchesSeen([match.id]);
+    expect(await isNew()).toBe(false);
+  });
+
   it('does not match likes for different projects', async () => {
     const { api, as, join } = setUp();
     const ana = await join('ana', { intent: 'both' });

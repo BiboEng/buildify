@@ -225,6 +225,8 @@ export interface DirectChat extends ChatBase {
   kind: 'direct';
   matchId: string;
   matchedAt: Timestamp;
+  /** They liked you back while you were not looking, and you have not seen the match yet. */
+  isNew: boolean;
   person: PersonSummary;
   /** What you matched on, or null when you matched without a project. */
   project: ProjectSummary | null;

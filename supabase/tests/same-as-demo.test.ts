@@ -232,6 +232,12 @@ class RandomSession {
     if (this.dice.chance(0.5)) {
       await this.world.both(who, 'marks as read', (api, id) => api.chats.markRead(id(chatId)));
     }
+    if (this.dice.chance(0.5)) {
+      const matchIds = [this.any(this.store.matches), this.any(this.store.matches)];
+      await this.world.both(who, 'sees matches', (api, id) =>
+        api.chats.markMatchesSeen(matchIds.map(id)),
+      );
+    }
   }
 
   private write() {

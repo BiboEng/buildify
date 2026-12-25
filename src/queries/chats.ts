@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-query';
 
 import { api } from '@/api';
-import type { Chat, Message, MessagePage } from '@/domain/types';
+import type { Chat, DirectChat, Message, MessagePage } from '@/domain/types';
 
 import { keys } from './keys';
 
@@ -18,10 +18,17 @@ export function useChats() {
   return useQuery({ queryKey: keys.chatList, queryFn: () => api.chats.list() });
 }
 
-/** For the number on the Matches tab. */
+const isNewMatch = (chat: Chat): chat is DirectChat => chat.kind === 'direct' && chat.isNew;
+
+/** Unread messages and matches you have not seen, for the number on the Matches tab. */
 export function useUnreadTotal(): number {
   const { data = [] } = useChats();
-  return data.reduce((total, chat) => total + chat.unreadCount, 0);
+  return data.reduce((total, chat) => total + chat.unreadCount + Number(isNewMatch(chat)), 0);
+}
+
+/** Matches that happened while you were away, newest first. */
+export function newMatchesIn(chats: Chat[]): DirectChat[] {
+  return chats.filter(isNewMatch).sort((a, b) => b.matchedAt.localeCompare(a.matchedAt));
 }
 
 export function useChat(chatId: string) {
@@ -110,9 +117,27 @@ export function useMarkRead() {
   return useMutation({
     mutationFn: (chatId: string) => api.chats.markRead(chatId),
     onSuccess: (_result, chatId) => {
-      const read = (chat: Chat) => (chat.id === chatId ? { ...chat, unreadCount: 0 } : chat);
+      const read = (chat: Chat) =>
+        chat.id === chatId ? { ...asSeen(chat), unreadCount: 0 } : chat;
       client.setQueryData<Chat[]>(keys.chatList, (chats) => chats?.map(read));
       client.setQueryData<Chat>(keys.chat(chatId), (chat) => chat && read(chat));
+    },
+  });
+}
+
+const asSeen = (chat: Chat): Chat => (isNewMatch(chat) ? { ...chat, isNew: false } : chat);
+
+/** Without a connection they stay new, and are shown again the next time the app opens. */
+export function useMarkMatchesSeen() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (matches: DirectChat[]) =>
+      api.chats.markMatchesSeen(matches.map(({ matchId }) => matchId)),
+    onMutate: (matches) => {
+      const ids = new Set(matches.map(({ id }) => id));
+      client.setQueryData<Chat[]>(keys.chatList, (chats) =>
+        chats?.map((chat) => (ids.has(chat.id) ? asSeen(chat) : chat)),
+      );
     },
   });
 }

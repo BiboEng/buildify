@@ -180,7 +180,9 @@ function randomWorld(me: Person, seed: number): Store {
     const people: [string, string] = id < me.id ? [id, me.id] : [me.id, id];
     const projectId = dice.roll() < 0.5 ? null : mine[0]!.id;
     const endedAt = dice.chance(0.5) ? daysAgo(1) : null;
-    store.matches.push({ id: randomUUID(), people, projectId, createdAt: daysAgo(2), endedAt });
+    const createdAt = daysAgo(2);
+    const match = { id: randomUUID(), people, projectId, createdAt, endedAt, unseenBy: null };
+    store.matches.push(match);
   }
   const [byMe, byThem] = dice.some(finished, 2, 2);
   store.blocks.push({ blockerId: me.id, blockedId: byMe!.id, createdAt: daysAgo(1) });

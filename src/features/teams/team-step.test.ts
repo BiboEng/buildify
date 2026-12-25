@@ -47,6 +47,7 @@ const makeChat = (project: ProjectDetail | null): DirectChat => ({
   id: 'chat',
   matchId: 'match',
   matchedAt: '2026-06-01T12:00:00.000Z',
+  isNew: false,
   person: TESS,
   project,
   lastMessage: null,

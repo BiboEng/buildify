@@ -182,6 +182,7 @@ const OUTCOMES: Record<string, { refused: string } | { allowed: true }> = {
   invite: { refused: 'not_found' },
   leave_project: { refused: 'not_found' },
   mark_chat_read: { refused: 'not_found' },
+  mark_matches_seen: { allowed: true },
   remove_member: { refused: 'not_allowed' },
   report_person: { allowed: true },
   send_message: { refused: 'not_found' },
@@ -209,6 +210,7 @@ function argumentsFor(target: World, name: string): Record<string, unknown> {
     p_input: { ...arm, title: 'Mine now' },
     p_invite_id: invite.id,
     p_match_id: benMatch.id,
+    p_match_ids: [benMatch.id],
     p_message_id: secret.id,
     p_partner_skill: 'cad',
     // Anyone can see a finished profile, and nobody one that is not. Cy is the one who gets blocked
@@ -234,7 +236,7 @@ const everyFunction = () =>
     `select
        proname as name,
        coalesce(proargnames, '{}') as args,
-       'uuid'::regtype = any (proargtypes::oid[]) as takes_id
+       array['uuid'::regtype, 'uuid[]'::regtype]::oid[] && proargtypes::oid[] as takes_id
      from pg_proc
      where pronamespace = 'public'::regnamespace
      order by proname`,

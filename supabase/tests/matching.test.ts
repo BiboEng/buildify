@@ -294,6 +294,32 @@ describe('two people swiping at the same moment', () => {
     expect(await matchesBetween(ana, ben)).toHaveLength(1);
   });
 
+  it('is new for the one who liked first, until they have seen it', async () => {
+    const [ana, ben, cy] = await Promise.all([join('ana'), join('ben'), join('cy')]);
+    const withBen = await match(ben, ana);
+    const withCy = await match(cy, ana);
+    const newFor = async (person: Person) =>
+      (await person.api.chats.list())
+        .filter((chat) => chat.kind === 'direct' && chat.isNew)
+        .map(({ id }) => id)
+        .sort();
+    // Ben and Cy completed the matches, so they saw them happen.
+    expect(await newFor(ben)).toEqual([]);
+    expect(await newFor(cy)).toEqual([]);
+    expect(await newFor(ana)).toEqual([withBen.chatId, withCy.chatId].sort());
+
+    // Nobody can do this for someone else.
+    await ben.api.chats.markMatchesSeen([withBen.id, withCy.id]);
+    await ben.api.chats.markRead(withBen.chatId);
+    expect(await newFor(ana)).toHaveLength(2);
+
+    await ana.api.chats.markMatchesSeen([withBen.id]);
+    expect(await newFor(ana)).toEqual([withCy.chatId]);
+    // Opening the chat counts too, also when nobody has written in it yet.
+    await ana.api.chats.markRead(withCy.chatId);
+    expect(await newFor(ana)).toEqual([]);
+  });
+
   it('does not match with a like that was never saved', async () => {
     const [ana, ben] = await Promise.all([join('ana'), join('ben')]);
     const [first, second] = [await openAs(ana), await openAs(ben)];

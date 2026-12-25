@@ -202,6 +202,7 @@ export type Database = {
           person_a: string;
           person_b: string;
           project_id: string | null;
+          unseen_by: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -211,6 +212,7 @@ export type Database = {
           person_a: string;
           person_b: string;
           project_id?: string | null;
+          unseen_by?: string | null;
         };
         Update: {
           created_at?: string;
@@ -219,6 +221,7 @@ export type Database = {
           person_a?: string;
           person_b?: string;
           project_id?: string | null;
+          unseen_by?: string | null;
         };
         Relationships: [
           {
@@ -240,6 +243,13 @@ export type Database = {
             columns: ['project_id'];
             isOneToOne: false;
             referencedRelation: 'projects';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'matches_unseen_by_fkey';
+            columns: ['unseen_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
             referencedColumns: ['id'];
           },
         ];
@@ -653,6 +663,7 @@ export type Database = {
       invite: { Args: { p_match_id: string; p_role_id: string }; Returns: Json };
       leave_project: { Args: { p_project_id: string }; Returns: undefined };
       mark_chat_read: { Args: { p_chat_id: string }; Returns: undefined };
+      mark_matches_seen: { Args: { p_match_ids: string[] }; Returns: undefined };
       my_chats: { Args: Record<PropertyKey, never>; Returns: Json };
       my_invites: { Args: Record<PropertyKey, never>; Returns: Json };
       my_profile: { Args: Record<PropertyKey, never>; Returns: Json };

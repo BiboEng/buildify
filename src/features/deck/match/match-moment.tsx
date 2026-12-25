@@ -14,11 +14,10 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
-import type { DeckCard, PersonSummary } from '@/domain/types';
+import type { PersonSummary } from '@/domain/types';
 import { colors, MAX_WIDTH, motion, space } from '@/theme';
 
 import { Circuit } from './circuit';
-import { matchedPerson, matchWords } from './match-words';
 import { MOMENT, progressAt } from './timeline';
 
 function tap() {
@@ -26,14 +25,24 @@ function tap() {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
 }
 
-interface MatchMomentProps {
+export interface MatchNews {
+  /** The same match is never shown twice in a row under one key. */
+  key: string;
   me: PersonSummary;
-  /** The card that matched, or null when there is no match to show. */
-  match: { card: DeckCard; chatId: string } | null;
-  /** The title of the project they were finding people for, if any. */
-  hiringFor: string | null;
-  onMessage: (chatId: string) => void;
-  onKeepSwiping: () => void;
+  them: PersonSummary;
+  title: string;
+  matchedOn: string;
+  /** The strongest real reason, or null when there is none. */
+  reason: string | null;
+  openLabel: string;
+  closeLabel: string;
+}
+
+interface MatchMomentProps {
+  /** Null when there is no match to show. */
+  news: MatchNews | null;
+  onOpen: () => void;
+  onClose: () => void;
 }
 
 /** The board takes about half of the screen, within what its parts need. */
@@ -41,39 +50,22 @@ const MIN_BOARD = 290;
 const MAX_BOARD = 460;
 
 /** The one big moment in the app. */
-export function MatchMoment({ me, match, hiringFor, onMessage, onKeepSwiping }: MatchMomentProps) {
+export function MatchMoment({ news, onOpen, onClose }: MatchMomentProps) {
   return (
     <Modal
-      visible={match !== null}
+      visible={news !== null}
       transparent
       animationType="fade"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={onKeepSwiping}
+      onRequestClose={onClose}
     >
-      {match ? (
-        <Moment
-          key={match.chatId}
-          me={me}
-          card={match.card}
-          hiringFor={hiringFor}
-          onMessage={() => onMessage(match.chatId)}
-          onKeepSwiping={onKeepSwiping}
-        />
-      ) : null}
+      {news ? <Moment key={news.key} news={news} onOpen={onOpen} onClose={onClose} /> : null}
     </Modal>
   );
 }
 
-interface MomentProps {
-  me: PersonSummary;
-  card: DeckCard;
-  hiringFor: string | null;
-  onMessage: () => void;
-  onKeepSwiping: () => void;
-}
-
-function Moment({ me, card, hiringFor, onMessage, onKeepSwiping }: MomentProps) {
+function Moment({ news, onOpen, onClose }: MatchMomentProps & { news: MatchNews }) {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const screen = useWindowDimensions();
@@ -81,9 +73,6 @@ function Moment({ me, card, hiringFor, onMessage, onKeepSwiping }: MomentProps) 
   const boardHeight = Math.min(MAX_BOARD, Math.max(MIN_BOARD, screen.height * 0.5));
   const [isDone, setIsDone] = useState(reducedMotion);
   const time = useSharedValue(reducedMotion ? motion.match : 0);
-
-  const them = matchedPerson(card);
-  const { matchedOn, reason } = matchWords(card, hiringFor);
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -118,8 +107,8 @@ function Moment({ me, card, hiringFor, onMessage, onKeepSwiping }: MomentProps) 
       <View style={[styles.content, { paddingBottom: insets.bottom + space.lg }]}>
         <ScrollView contentContainerStyle={styles.scene} bounces={false}>
           <Circuit
-            me={me}
-            them={them}
+            me={news.me}
+            them={news.them}
             time={time}
             width={width}
             height={boardHeight}
@@ -127,19 +116,19 @@ function Moment({ me, card, hiringFor, onMessage, onKeepSwiping }: MomentProps) 
           />
           <Animated.View style={[styles.words, words]}>
             <AppText variant="title" style={styles.centered}>
-              {`${me.name} and ${them.name}`}
+              {news.title}
             </AppText>
-            <AppText style={styles.centered}>{matchedOn}</AppText>
-            {reason ? (
+            <AppText style={styles.centered}>{news.matchedOn}</AppText>
+            {news.reason ? (
               <AppText variant="strong" tone="lit" style={styles.centered}>
-                {reason}
+                {news.reason}
               </AppText>
             ) : null}
           </Animated.View>
         </ScrollView>
         <Animated.View style={[styles.buttons, buttons]}>
-          <Button label="Send a message" icon="chat" onPress={onMessage} />
-          <Button label="Keep swiping" variant="secondary" onPress={onKeepSwiping} />
+          <Button label={news.openLabel} icon="chat" onPress={onOpen} />
+          <Button label={news.closeLabel} variant="secondary" onPress={onClose} />
         </Animated.View>
       </View>
       {isDone ? null : (

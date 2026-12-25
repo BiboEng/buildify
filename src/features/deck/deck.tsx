@@ -13,7 +13,8 @@ import { CardStack, type CardStackHandle } from './card-stack';
 import { deckContext, hiringState, type DeckOption } from './deck-choice';
 import { DeckHeader } from './deck-header';
 import { HiringStopped, LoadFailed, NoMorePeople, NoMoreProjects } from './deck-messages';
-import { MatchMoment } from './match/match-moment';
+import { useShowMatch } from './match/match-moments';
+import { matchedPerson, matchWords } from './match/match-words';
 import { useSwiping } from './use-swiping';
 
 interface DeckProps {
@@ -33,7 +34,20 @@ export function Deck({ me, option, onSwitch, onFindPeople }: DeckProps) {
 
   const project = option.kind === 'hiring' ? option.project : null;
   const state = project ? hiringState(project) : 'hiring';
-  const swiping = useSwiping(deckContext(option), { enabled: state === 'hiring' });
+  const showMatch = useShowMatch();
+  const swiping = useSwiping(deckContext(option), {
+    enabled: state === 'hiring',
+    onMatch: (card, chatId) =>
+      showMatch({
+        key: chatId,
+        me,
+        them: matchedPerson(card),
+        ...matchWords(me, card, project?.title ?? null),
+        openLabel: 'Send a message',
+        closeLabel: 'Keep swiping',
+        path: `/chat/${chatId}`,
+      }),
+  });
   const { cards, loadError, isLoading, isChecking, checkAgain } = swiping;
 
   // Nothing could be loaded without a connection, so try again as soon as there is one.
@@ -84,61 +98,47 @@ export function Deck({ me, option, onSwitch, onFindPeople }: DeckProps) {
   }
 
   return (
-    <>
-      <Bench
-        header={
-          <DeckHeader
-            option={option}
-            onSwitch={onSwitch}
-            onUndo={
-              swiping.canUndo && state === 'hiring' ? () => void swiping.undoLast() : undefined
-            }
-            isUndoing={swiping.isUndoing}
-          />
-        }
-        buttons={
-          isSwiping ? (
-            <View style={styles.buttons}>
-              <Button
-                label="Pass"
-                icon="close"
-                variant="secondary"
-                style={styles.button}
-                disabled={isLoading}
-                onPress={() => stack.current?.swipe('pass')}
-              />
-              <Button
-                label="Like"
-                icon="check"
-                style={styles.button}
-                disabled={isLoading}
-                onPress={() => stack.current?.swipe('like')}
-              />
-            </View>
-          ) : null
-        }
-      >
-        {content}
-        {swiping.error ? (
-          <View style={styles.error}>
-            <View style={styles.errorText}>
-              <InlineError error={swiping.error} />
-            </View>
-            <IconButton icon="close" label="Close this message" onPress={swiping.dismissError} />
+    <Bench
+      header={
+        <DeckHeader
+          option={option}
+          onSwitch={onSwitch}
+          onUndo={swiping.canUndo && state === 'hiring' ? () => void swiping.undoLast() : undefined}
+          isUndoing={swiping.isUndoing}
+        />
+      }
+      buttons={
+        isSwiping ? (
+          <View style={styles.buttons}>
+            <Button
+              label="Pass"
+              icon="close"
+              variant="secondary"
+              style={styles.button}
+              disabled={isLoading}
+              onPress={() => stack.current?.swipe('pass')}
+            />
+            <Button
+              label="Like"
+              icon="check"
+              style={styles.button}
+              disabled={isLoading}
+              onPress={() => stack.current?.swipe('like')}
+            />
           </View>
-        ) : null}
-      </Bench>
-      <MatchMoment
-        me={me}
-        match={swiping.match}
-        hiringFor={project?.title ?? null}
-        onKeepSwiping={swiping.nextMatch}
-        onMessage={(chatId) => {
-          swiping.dropMatches();
-          router.push(`/chat/${chatId}`);
-        }}
-      />
-    </>
+        ) : null
+      }
+    >
+      {content}
+      {swiping.error ? (
+        <View style={styles.error}>
+          <View style={styles.errorText}>
+            <InlineError error={swiping.error} />
+          </View>
+          <IconButton icon="close" label="Close this message" onPress={swiping.dismissError} />
+        </View>
+      ) : null}
+    </Bench>
   );
 }
 

@@ -120,7 +120,10 @@ export interface ChatsApi {
   messages(chatId: string, cursor?: string | null): Promise<MessagePage>;
   /** Sending the same id twice posts one message, so it is always safe to retry. */
   send(input: { id: string; chatId: string; body: string }): Promise<Message>;
+  /** Also counts as having seen the match the chat belongs to. */
   markRead(chatId: string): Promise<void>;
+  /** For matches that happened while this person was away. Skips any that are not theirs. */
+  markMatchesSeen(matchIds: string[]): Promise<void>;
 }
 
 export interface TeamsApi {

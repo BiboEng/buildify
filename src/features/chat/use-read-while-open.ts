@@ -21,7 +21,8 @@ export function useReadWhileOpen(chat: Chat | undefined, updatedAt: number): voi
   const isFocused = useIsFocused();
   const { mutate: markRead } = useMarkRead();
   const chatId = chat?.id;
-  const hasUnread = (chat?.unreadCount ?? 0) > 0;
+  const isNewMatch = chat?.kind === 'direct' && chat.isNew;
+  const hasUnread = isNewMatch || (chat?.unreadCount ?? 0) > 0;
 
   useEffect(() => {
     if (chatId && hasUnread && isFocused && isVisible) markRead(chatId);

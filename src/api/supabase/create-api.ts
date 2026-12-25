@@ -169,6 +169,9 @@ export function createApi(client: Client, platform: Platform): Api {
       markRead: async (chatId) => {
         await call('mark_chat_read', { p_chat_id: chatId });
       },
+      markMatchesSeen: async (matchIds) => {
+        await call('mark_matches_seen', { p_match_ids: matchIds });
+      },
     } satisfies Api['chats']),
 
     teams: guard({
