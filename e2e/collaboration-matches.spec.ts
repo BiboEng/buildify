@@ -64,7 +64,7 @@ test('accepting an invite puts you on the team and in its chat', async ({ page }
   await expect(page.getByRole('button', { name: 'Flat-pack pedalboard, 2 people' })).toBeVisible();
   await page.getByRole('textbox', { name: 'Message' }).fill('Hello from the web');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(page.getByText('Hello from the web')).toBeVisible();
+  await expect(onScreen(page, 'Hello from the web')).toBeVisible();
 
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByText('Waiting for your answer')).toBeHidden();

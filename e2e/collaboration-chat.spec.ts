@@ -192,7 +192,10 @@ test('a queued message does not pretend to be the start of the chat', async ({ p
 
   // Once the connection is back, the rest loads and the message goes out, both by themselves.
   await page.evaluate(() => globalThis.__buildifyDemo.controls.setOnline(true));
-  await expect(page.getByText('After six works. I will bring the list.')).toHaveCount(2);
+  // Only in the chat itself. The list underneath shows the same words until Tess answers.
+  await expect(
+    page.getByText('After six works. I will bring the list.').filter({ visible: true }),
+  ).toHaveCount(1);
   await expect.poll(() => timesPosted(page, 'Written without the rest of the chat')).toBe(1);
   await expect(page.getByText(/^Not sent/)).toBeHidden();
 });
