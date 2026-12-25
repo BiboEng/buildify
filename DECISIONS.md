@@ -18,4 +18,8 @@ One line for each thing the brief left open, newest last.
 - A forgotten password is replaced with a code from an email and not with a link, because a link has to open the app and Expo Go cannot be opened that way reliably. Changing it logs out every other phone.
 - Google accounts start without the age confirmation, and the first onboarding step asks for it. The database lets nobody past that step without it.
 - A match remembers who has not seen it yet, which is always the one who liked first. Their match moment plays when the app opens, comes back, or shows Matches. While they are using the app it only counts on the Matches tab, because filling the screen in the middle of a swipe or a message would be in the way.
+- Notifications are sent by the database itself (`pg_net`), so there is no extra server to run or keep secrets on. They never contain what a message says, because they show on a locked phone.
+- A phone belongs to a log-in and not to a person. Ending the log-in, however that happens, ends its notifications.
+- Several messages in a row are one notification. The next one counts again after two minutes, or once they have been read.
+- Notifications are offered after the first like, and once per phone. Phones only allow asking once or twice, so the app asks when it is clear what they are good for.
 - Google opens in a browser on top of the app, through Supabase. Google's own library is smoother but is not in Expo Go.

@@ -12,6 +12,8 @@ import { demoAccount, useLogOut } from '@/queries/auth';
 import { outbox } from '@/queries/outbox';
 import { space } from '@/theme';
 
+import { NotificationSection } from './notification-section';
+
 export function SettingsScreen() {
   const router = useRouter();
   const confirm = useConfirm();
@@ -56,6 +58,8 @@ export function SettingsScreen() {
           onPress={() => router.push('/settings/delete-account')}
         />
       </Section>
+
+      <NotificationSection />
 
       <Section title="Privacy" padded={false} style={styles.rows}>
         <ListRow

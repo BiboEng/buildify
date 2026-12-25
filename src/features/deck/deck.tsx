@@ -15,6 +15,7 @@ import { DeckHeader } from './deck-header';
 import { HiringStopped, LoadFailed, NoMorePeople, NoMoreProjects } from './deck-messages';
 import { useShowMatch } from './match/match-moments';
 import { matchedPerson, matchWords } from './match/match-words';
+import { useOfferNotifications } from './use-offer-notifications';
 import { useSwiping } from './use-swiping';
 
 interface DeckProps {
@@ -35,8 +36,10 @@ export function Deck({ me, option, onSwitch, onFindPeople }: DeckProps) {
   const project = option.kind === 'hiring' ? option.project : null;
   const state = project ? hiringState(project) : 'hiring';
   const showMatch = useShowMatch();
+  const offerNotifications = useOfferNotifications();
   const swiping = useSwiping(deckContext(option), {
     enabled: state === 'hiring',
+    onLiked: () => void offerNotifications(),
     onMatch: (card, chatId) =>
       showMatch({
         key: chatId,

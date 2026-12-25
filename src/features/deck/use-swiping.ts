@@ -13,10 +13,12 @@ interface LastSwipe {
 interface Options {
   enabled: boolean;
   onMatch: (card: DeckCard, chatId: string) => void;
+  /** A like that is waiting for an answer, once nothing else is still on its way. */
+  onLiked: () => void;
 }
 
 /** Everything that happens to one deck while someone swipes through it. */
-export function useSwiping(context: DeckContext, { enabled, onMatch }: Options) {
+export function useSwiping(context: DeckContext, { enabled, onMatch, onLiked }: Options) {
   const deck = useDeck(context, { enabled });
   const swipe = useSwipe(context);
   const undo = useUndoSwipe(context);
@@ -39,7 +41,10 @@ export function useSwiping(context: DeckContext, { enabled, onMatch }: Options) 
       const { match } = await swipe.mutateAsync({ card, direction });
       if (match) onMatch(card, match.chatId);
       // Only the very last swipe can be taken back, and not once it has matched.
-      else if (swipeNumber === swipes.current) setLast({ card, direction });
+      else if (swipeNumber === swipes.current) {
+        setLast({ card, direction });
+        if (direction === 'like') onLiked();
+      }
       // A deck holds a limited number of cards, so there can be more.
       if (isLastCard) await deck.refetch();
     } catch (reason) {

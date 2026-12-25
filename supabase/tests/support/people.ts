@@ -6,7 +6,12 @@ import type { Api, ConnectionApi, LiveEvent } from '@/api/contract';
 import { createApi } from '@/api/supabase/create-api';
 import type { Database } from '@/api/supabase/database.types';
 import { createFetch } from '@/api/supabase/fetch';
-import { SESSION_KEY, type Client, type Platform } from '@/api/supabase/platform';
+import {
+  SESSION_KEY,
+  type Client,
+  type PhoneNotifications,
+  type Platform,
+} from '@/api/supabase/platform';
 import { cardTarget } from '@/domain/cards';
 import { errorCode, type ErrorCode } from '@/domain/errors';
 import type { DeckCard, DeckContext, ProfileChanges, ProjectInput } from '@/domain/types';
@@ -97,6 +102,8 @@ export class TestPhone implements Platform {
     return randomUUID();
   }
 
+  /** Set it before opening the app. Most tests are on phones that get none. */
+  notifications: PhoneNotifications | null = null;
   readonly hasGoogle = true;
   readonly returnUrl = 'buildify://auth-callback';
   /** Stands in for the person on the page of Google. */

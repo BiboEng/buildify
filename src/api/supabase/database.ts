@@ -51,6 +51,7 @@ interface Answers {
   my_invites: Invite[];
   my_profile: MyProfile;
   my_projects: MyProject[];
+  register_phone: undefined;
   remove_member: undefined;
   report_person: undefined;
   send_message: Message;

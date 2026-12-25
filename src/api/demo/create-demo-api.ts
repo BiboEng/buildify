@@ -1,6 +1,6 @@
 import type { Api, LiveEvent } from '@/api/contract';
 import { ApiError, type ErrorCode } from '@/domain/errors';
-import type { Session } from '@/domain/types';
+import type { NotificationPath, NotificationState, Session } from '@/domain/types';
 
 import { DEMO_RESET_CODE, DemoBackend } from './backend';
 import { SampleCrew } from './sample-crew';
@@ -26,6 +26,9 @@ export interface DemoControls {
   clearFaults(): void;
   setOnline(online: boolean): void;
   setLatency(ms: number): void;
+  /** Pretends that this phone can get notifications, and what its owner answers when asked. */
+  allowNotifications(state: NotificationState, answer?: NotificationState): void;
+  tapNotification(path: NotificationPath): void;
 }
 
 export type DemoApi = Api & { controls: DemoControls };
@@ -48,6 +51,10 @@ export function createDemoApi({
   const sessionListeners = new Set<(session: Session | null) => void>();
   const liveListeners = new Set<(event: LiveEvent) => void>();
   const connectionListeners = new Set<() => void>();
+  const tapListeners = new Set<(path: NotificationPath) => void>();
+  // The demo has nobody to send them, so there are none unless a test asks for it.
+  let notifications: { state: NotificationState; answer: NotificationState } | null = null;
+  let wasOffered = false;
   const failures = new Map<string, { code: ErrorCode; times: number }>();
   const hanging = new Map<string, (() => void)[]>();
 
@@ -190,6 +197,27 @@ export function createDemoApi({
       },
     },
 
+    notifications: {
+      get isAvailable() {
+        return notifications !== null;
+      },
+      state: () => call('notifications.state', () => notifications?.state ?? 'off'),
+      turnOn: () =>
+        call('notifications.turnOn', () => {
+          if (notifications) notifications.state = notifications.answer;
+          return notifications?.state ?? 'off';
+        }),
+      takeOffer: () => {
+        const isFirst = !wasOffered;
+        wasOffered = true;
+        return isFirst;
+      },
+      onOpen: (listener) => {
+        tapListeners.add(listener);
+        return () => tapListeners.delete(listener);
+      },
+    },
+
     connection: {
       isOnline: () => isOnline,
       subscribe: (listener) => {
@@ -217,6 +245,10 @@ export function createDemoApi({
       setLatency: (ms) => {
         latency = ms;
       },
+      allowNotifications: (state, answer = 'on') => {
+        notifications = { state, answer };
+      },
+      tapNotification: (path) => tapListeners.forEach((listener) => listener(path)),
     },
   };
 }

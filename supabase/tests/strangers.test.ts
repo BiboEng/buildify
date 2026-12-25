@@ -222,6 +222,7 @@ function argumentsFor(target: World, name: string): Record<string, unknown> {
     p_status: 'closed',
     p_step: 'about',
     p_target_id: ben.id,
+    p_token: 'ExponentPushToken[mallory]',
   };
 }
 

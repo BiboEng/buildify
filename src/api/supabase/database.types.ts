@@ -668,6 +668,7 @@ export type Database = {
       my_invites: { Args: Record<PropertyKey, never>; Returns: Json };
       my_profile: { Args: Record<PropertyKey, never>; Returns: Json };
       my_projects: { Args: Record<PropertyKey, never>; Returns: Json };
+      register_phone: { Args: { p_token: string }; Returns: undefined };
       remove_member: { Args: { p_person_id: string; p_project_id: string }; Returns: undefined };
       report_person: {
         Args: {

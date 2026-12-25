@@ -12,6 +12,7 @@ import type { Api, ConnectionApi } from '@/api/contract';
 import { createApi } from './create-api';
 import type { Database } from './database.types';
 import { createFetch } from './fetch';
+import { createPhoneNotifications } from './phone-notifications';
 import { SESSION_KEY, type Platform } from './platform';
 
 function required(name: string, value: string | undefined): string {
@@ -90,6 +91,7 @@ function createPlatform(): Platform {
     },
     readFile: async (uri) => (await fetch(uri)).arrayBuffer(),
     newId: randomUUID,
+    notifications: createPhoneNotifications(),
     hasGoogle: process.env.EXPO_PUBLIC_GOOGLE_LOG_IN === 'true',
     ...createLogInPages(),
   };

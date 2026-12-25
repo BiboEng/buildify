@@ -21,6 +21,7 @@ expo-env.d.ts
 *.key
 *.pem
 *.mobileprovision
+*firebase-adminsdk*.json
 
 # local Supabase
 supabase/.temp/

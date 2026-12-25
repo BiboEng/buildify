@@ -6,6 +6,7 @@ import { colors } from '@/theme';
 /** Line icons on a 24 by 24 grid. Dots are the parts that are filled instead of drawn. */
 const ICONS = {
   back: { d: 'M15 5L8 12L15 19' },
+  bell: { d: 'M6 16.5V11A6 6 0 0 1 18 11V16.5L19.5 18H4.5ZM10 20.5H14M12 5V3.5' },
   block: { d: 'M12 3.5A8.5 8.5 0 1 0 12 20.5A8.5 8.5 0 0 0 12 3.5ZM6 6L18 18' },
   branch: {
     d: 'M7 8.5V15.5M9 18H12.5C15 18 17 16 17 13.5V11.5M7 8.5A2.2 2.2 0 1 0 7 4.1A2.2 2.2 0 0 0 7 8.5ZM7 19.9A2.2 2.2 0 1 0 7 15.5A2.2 2.2 0 0 0 7 19.9ZM17 11.5A2.2 2.2 0 1 0 17 7.1A2.2 2.2 0 0 0 17 11.5Z',

@@ -16,4 +16,5 @@ export const keys = {
   messages: (chatId: string) => ['chats', 'messages', chatId] as const,
   invites: ['invites'] as const,
   blocked: ['blocked'] as const,
+  notifications: ['notifications'] as const,
 };

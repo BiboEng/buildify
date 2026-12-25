@@ -7,6 +7,7 @@ import { createCall } from './database';
 import { toApiError } from './errors';
 import { Images } from './images';
 import { Live } from './live';
+import { Notifications } from './notifications';
 import type { Client, Platform } from './platform';
 import { Sessions } from './session';
 
@@ -37,6 +38,7 @@ export function createApi(client: Client, platform: Platform): Api {
   const images = new Images(client, platform);
   const live = new Live(client, platform, sessions);
   const call = createCall(client, sessions, images);
+  const notifications = new Notifications(platform, sessions, call);
 
   // Renewing the session in the background would wake the phone for nothing.
   platform.onActiveChange((isActive) => {
@@ -80,6 +82,15 @@ export function createApi(client: Client, platform: Platform): Api {
     demoResetCode: null,
     connection: platform.connection,
     live,
+    notifications: {
+      ...guard({
+        state: () => notifications.state(),
+        turnOn: () => notifications.turnOn(),
+      }),
+      isAvailable: notifications.isAvailable,
+      takeOffer: () => notifications.takeOffer(),
+      onOpen: (listener) => notifications.onOpen(listener),
+    },
 
     auth: {
       ...guard({

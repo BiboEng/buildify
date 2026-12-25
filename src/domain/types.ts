@@ -272,6 +272,14 @@ export interface Invite {
   createdAt: Timestamp;
 }
 
+// Notifications --------------------------------------------------------------
+
+/** After `off`, only the phone's own settings can turn them on again. */
+export type NotificationState = 'on' | 'off' | 'not_asked';
+
+/** What a notification can open. */
+export type NotificationPath = '/matches' | `/chat/${string}`;
+
 // Safety ---------------------------------------------------------------------
 
 export const REPORT_REASONS = [

@@ -204,6 +204,33 @@ Google does not say whether someone is an adult, so new people are asked in the 
 logging in. For the App Store, Apple asks apps with a Google log-in to also offer one that keeps
 people's data private, such as Sign in with Apple. That is not built yet.
 
+### Notifications on the phone
+
+People hear about new matches, invites and messages while the app is closed. The database sends these
+through Expo, which passes them on to Apple and Google. They say who, and never what a message says.
+
+They need a real build of the app on a real phone. In Expo Go, in a browser and in the demo the app
+does not offer them. They have not been tried on a real phone yet.
+
+1. Give the app a project at Expo. This adds a project id to `app.json`, and until it is there the app
+   does not offer notifications.
+
+   ```
+   npx eas-cli login
+   npx eas-cli init
+   ```
+
+2. **Android:** create a project in the [Firebase console](https://console.firebase.google.com/) and
+   add an Android app with the package name `com.buildify.app`. Put its `google-services.json` in this
+   folder and add `"googleServicesFile": "./google-services.json"` under `android` in `app.json`.
+   Then, under **Settings > Service accounts**, generate a private key and give it to Expo with
+   `npx eas-cli credentials`. That key is secret: keep it out of this folder.
+3. **iPhone:** this needs a paid Apple Developer account. `eas-cli` creates the key when you build.
+4. Build the app with `npx eas-cli build` and install it. A build does not get your `.env`, so add the
+   same variables to the project at expo.dev first.
+
+Local Supabase sends to Expo as well, if a phone has registered with it.
+
 ## What is different on Windows with WSL
 
 |                             | On Windows with WSL                                                                                                                                                         |

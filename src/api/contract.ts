@@ -7,6 +7,8 @@ import type {
   MessagePage,
   MyProfile,
   MyProject,
+  NotificationPath,
+  NotificationState,
   OnboardingStep,
   PersonSummary,
   Profile,
@@ -40,6 +42,7 @@ export interface Api {
   readonly teams: TeamsApi;
   readonly safety: SafetyApi;
   readonly live: LiveApi;
+  readonly notifications: NotificationsApi;
   readonly connection: ConnectionApi;
   /** A ready-made account with a team, matches and chats. Only the demo has one. */
   readonly demoAccount: Credentials | null;
@@ -170,6 +173,22 @@ export type LiveEvent =
 export interface LiveApi {
   /** Listens for the logged-in person until unsubscribed. */
   subscribe(listener: (event: LiveEvent) => void): Unsubscribe;
+}
+
+/**
+ * Notifications for what happens while the app is closed. A phone gets them for whoever is logged in
+ * on it, and stops when they log out.
+ */
+export interface NotificationsApi {
+  /** Off in browsers, in Expo Go and in the demo, which cannot receive any. */
+  readonly isAvailable: boolean;
+  state(): Promise<NotificationState>;
+  /** Shows the phone's own question. Phones only allow asking once or twice, ever. */
+  turnOn(): Promise<NotificationState>;
+  /** True the first time on this phone, and never again, so people are offered them once. */
+  takeOffer(): boolean;
+  /** Called when someone taps a notification, also for the tap that opened the app. */
+  onOpen(listener: (path: NotificationPath) => void): Unsubscribe;
 }
 
 export interface ConnectionApi {

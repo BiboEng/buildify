@@ -1,5 +1,5 @@
-import { Tabs } from 'expo-router';
-
+import { Tabs, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/app-text';
@@ -7,6 +7,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { MatchMoments } from '@/features/deck/match/match-moments';
 import { useTextScale } from '@/lib/text-scale';
 import { useUnreadTotal } from '@/queries/chats';
+import { onNotificationOpened } from '@/queries/notifications';
 import { useInvites } from '@/queries/teams';
 import { useSession } from '@/providers/session';
 import { colors, type } from '@/theme';
@@ -42,6 +43,17 @@ export default function TabsLayout() {
   const unread = useUnreadTotal();
   const { data: invites = [] } = useInvites();
   const waiting = unread + invites.filter((invite) => invite.to.id === userId).length;
+
+  // Here, because there is nowhere to go before someone is logged in and has a profile.
+  const router = useRouter();
+  useEffect(
+    () =>
+      onNotificationOpened((path) =>
+        // The tabs are always underneath, so going back to them must not add a second set.
+        path === '/matches' ? router.dismissTo(path) : router.navigate(path),
+      ),
+    [router],
+  );
 
   return (
     <MatchMoments>
