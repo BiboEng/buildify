@@ -1,5 +1,5 @@
 // Serves the exported web build in dist/. Every unknown path gets index.html, like a real host would.
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +24,18 @@ const TYPES = {
 };
 
 if (!existsSync(path.join(root, 'index.html'))) {
-  console.error('There is no web build yet. Run "npm run build:web" first.');
+  console.error('There is no web build yet. Run "npm run build:demo" first.');
+  process.exit(1);
+}
+
+// This only serves tests. In a real database they would create people and swipe for them.
+const usesRealDatabase = readdirSync(root, { recursive: true })
+  .filter((name) => name.endsWith('.js'))
+  .some((name) =>
+    /https:\/\/[a-z]{20}\.supabase\.co/.test(readFileSync(path.join(root, name), 'utf8')),
+  );
+if (usesRealDatabase) {
+  console.error('This build uses a real database. Run "npm run build:demo" first.');
   process.exit(1);
 }
 

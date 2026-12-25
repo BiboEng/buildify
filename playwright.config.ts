@@ -4,7 +4,7 @@ const PORT = 8090;
 /** Point this at the dev server to try one test without building first. */
 const baseURL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`;
 
-/** Drives the web build at phone size, in demo mode. `npm run test:e2e` builds it first. */
+/** Drives the web build at phone size, in demo mode. `npm run test:e2e` builds it first, whatever .env says. */
 export default defineConfig({
   testDir: 'e2e',
   outputDir: process.env.E2E_OUTPUT ?? 'test-results',

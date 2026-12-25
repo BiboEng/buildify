@@ -141,7 +141,7 @@ These steps have not been run, because this project was built against local Supa
    ```
    npx supabase login
    npx supabase link --project-ref <project-ref>
-   npx supabase db push
+   npx supabase db push --remote
    ```
 
    This does not add the sample people, and it should not: their password is in this repository.
